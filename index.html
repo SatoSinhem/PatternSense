@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a1a">
+
+    <title>DESIGN PATTERNS // Cyberpunk Database</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <div class="background"></div>
+    <canvas id="particles"></canvas>
+    <div class="grid-bg"></div>
+    <div class="scanlines"></div>
+
+    <header>
+        <div class="logo">CYBER<span>://</span>PATTERNS</div>
+        <div class="header-status">
+            <span class="status-dot"></span>SYSTEM ONLINE
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="jp-decoration">サイバー 設計</div>
+
+        <div class="hero-content">
+            <div class="hero-label">[ SOFTWARE ENGINEERING DATABASE ]</div>
+
+            <h1>
+                DESIGN PATTERNS
+                <br>
+                <span>// 設計パターン</span>
+            </h1>
+
+            <p class="hero-description">
+                Изучи <span>15 паттернов проектирования</span>,
+                пойми архитектуру программного обеспечения
+                и стань архитектором цифрового мира.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#database" class="btn btn-primary">
+                    ВОЙТИ В СИСТЕМУ →
+                </a>
+
+                <button class="btn btn-secondary" onclick="randomPattern()">
+                    СЛУЧАЙНЫЙ ПАТТЕРН
+                </button>
+            </div>
+
+            <div class="hero-bottom">
+                [ 15 PATTERNS ] — [ 03 CATEGORIES ] — [ INFINITE POSSIBILITIES ]
+            </div>
+        </div>
+    </section>
+
+    <main id="database" class="container">
+
+        <div class="section-heading">
+            <div class="small-title">// KNOWLEDGE DATABASE</div>
+            <h2>БИБЛИОТЕКА ПАТТЕРНОВ</h2>
+            <p>Выбери карточку, чтобы получить доступ к информации</p>
+        </div>
+
+        <div class="progress-panel">
+            <div class="progress-info">
+                <span>◈ УРОВЕНЬ ОБУЧЕНИЯ</span>
+
+                <span class="progress-count">
+                    Изучено <span id="learnedCount">0</span> / 15
+                </span>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+
+            <div class="search-wrapper">
+                <span>⌕</span>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Поиск паттерна... Например, Singleton"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div class="filters">
+                <button class="filter-btn active" data-filter="all">ВСЕ</button>
+                <button class="filter-btn" data-filter="creational">ПОРОЖДАЮЩИЕ</button>
+                <button class="filter-btn" data-filter="structural">СТРУКТУРНЫЕ</button>
+                <button class="filter-btn" data-filter="behavioral">ПОВЕДЕНЧЕСКИЕ</button>
+            </div>
+
+            <div class="random-wrapper">
+                <button class="random-btn" onclick="randomPattern()">
+                    ⚡ RANDOM PATTERN
+                </button>
+            </div>
+
+        </div>
+
+        <div class="cards-grid" id="cardsGrid"></div>
+
+    </main>
+
+    <footer>
+        <div class="footer-logo">CYBER://PATTERNS</div>
+        <p>DESIGN PATTERNS KNOWLEDGE DATABASE</p>
+        <p>LEARN • BUILD • CREATE • REPEAT</p>
+        <div class="footer-jp">未来を設計する</div>
+        <p>© 2026 // SOFTWARE ENGINEERING PROJECT</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+
+</body>
+</html>
