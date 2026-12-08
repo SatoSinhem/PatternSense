@@ -24,12 +24,15 @@
     <div class="scanlines"></div>
 
     <header>
-        <div class="logo">CYBER<span>://</span>PATTERNS</div>
-        <div class="header-status">
-            <span class="status-dot"></span>SYSTEM ONLINE
+        <a class="logo" href="#" aria-label="На главную">CYBER<span>://</span>PATTERNS</a>
+        <div class="header-right">
+            <button class="auth-btn" id="authBtn" type="button">
+                ⏻ ВОЙТИ
+            </button>
         </div>
     </header>
 
+    <div id="homeView">
     <section class="hero">
         <div class="jp-decoration">サイバー 設計</div>
 
@@ -49,73 +52,347 @@
             </p>
 
             <div class="hero-buttons">
-                <a href="#database" class="btn btn-primary">
+                <a href="#profile" class="btn btn-primary js-enter" id="enterBtn">
                     ВОЙТИ В СИСТЕМУ →
                 </a>
-
-                <button class="btn btn-secondary" onclick="randomPattern()">
-                    СЛУЧАЙНЫЙ ПАТТЕРН
-                </button>
             </div>
 
             <div class="hero-bottom">
                 [ 15 PATTERNS ] — [ 03 CATEGORIES ] — [ INFINITE POSSIBILITIES ]
             </div>
+
+            <a href="#about" class="scroll-hint">▼ ЛИСТАЙ ВНИЗ</a>
         </div>
     </section>
 
-    <main id="database" class="container">
 
-        <div class="section-heading">
-            <div class="small-title">// KNOWLEDGE DATABASE</div>
-            <h2>БИБЛИОТЕКА ПАТТЕРНОВ</h2>
-            <p>Выбери карточку, чтобы получить доступ к информации</p>
-        </div>
+        <!-- ABOUT -->
+        <section class="landing-section reveal" id="about">
+            <div class="container">
 
-        <div class="progress-panel">
-            <div class="progress-info">
-                <span>◈ УРОВЕНЬ ОБУЧЕНИЯ</span>
+                <div class="section-heading">
+                    <div class="small-title">// ABOUT</div>
+                    <h2>ЧТО ТАКОЕ ПАТТЕРНЫ</h2>
+                    <p>Проверенные решения типовых задач проектирования</p>
+                </div>
 
-                <span class="progress-count">
-                    Изучено <span id="learnedCount">0</span> / 15
-                </span>
+                <div class="about-grid">
+
+                    <div class="about-text">
+                        <p>
+                            <strong>Паттерн проектирования</strong> — это
+                            проверенный способ решения проблемы, которая
+                            регулярно возникает при разработке программ.
+                            Это не готовый код для копирования, а шаблон,
+                            который помогает построить гибкую и понятную
+                            архитектуру.
+                        </p>
+
+                        <p>
+                            Паттерны дают разработчикам общий язык: вместо
+                            длинных объяснений достаточно сказать «здесь
+                            нужен Фасад» или «давай сделаем Стратегию» —
+                            и команда сразу понимает замысел.
+                        </p>
+
+                        <p>
+                            Классическую классификацию из 23 паттернов
+                            описали «Банда четырёх» (GoF) в 1994 году.
+                            В этой базе собраны 15 из них, и каждый разобран
+                            по единой схеме: суть, когда применять, код на
+                            Python и аналогия из реальной жизни.
+                        </p>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-tile" style="--c: var(--cyan)">
+                            <div class="stat-num" data-stat="patterns">15</div>
+                            <div class="stat-label">ПАТТЕРНОВ</div>
+                        </div>
+
+                        <div class="stat-tile" style="--c: var(--pink)">
+                            <div class="stat-num" data-stat="categories">3</div>
+                            <div class="stat-label">КАТЕГОРИИ</div>
+                        </div>
+
+                        <div class="stat-tile" style="--c: var(--purple)">
+                            <div class="stat-num" data-stat="code">15</div>
+                            <div class="stat-label">PYTHON-ПРИМЕРОВ</div>
+                        </div>
+
+                        <div class="stat-tile" style="--c: var(--yellow)">
+                            <div class="stat-num" data-stat="life">15</div>
+                            <div class="stat-label">АНАЛОГИЙ ИЗ ЖИЗНИ</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- CATEGORIES (filled from data in script.js) -->
+        <section class="landing-section reveal" id="categories">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div class="small-title">// CATEGORIES</div>
+                    <h2>ТРИ КАТЕГОРИИ ПАТТЕРНОВ</h2>
+                    <p>Каждая группа решает задачи определённого типа</p>
+                </div>
+
+                <div class="lc-grid" id="landingCategories"></div>
+
+            </div>
+        </section>
+
+        <!-- HOW IT WORKS -->
+        <section class="landing-section reveal" id="how">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div class="small-title">// HOW IT WORKS</div>
+                    <h2>КАК ЭТО РАБОТАЕТ</h2>
+                    <p>Четыре шага от новичка до архитектора</p>
+                </div>
+
+                <div class="steps-grid">
+
+                    <div class="step">
+                        <div class="step-num">01</div>
+                        <h3>СОЗДАЙ АККАУНТ</h3>
+                        <p>Регистрация занимает минуту и нужна, чтобы сохранять твой личный прогресс.</p>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-num">02</div>
+                        <h3>ОТКРОЙ ПАТТЕРН</h3>
+                        <p>Выбери карточку в библиотеке или нажми «Случайный паттерн» — она перевернётся и покажет всю информацию.</p>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-num">03</div>
+                        <h3>ИЗУЧИ И РАЗБЕРИ</h3>
+                        <p>Прочитай описание, посмотри код на Python и разбери аналогию из реальной жизни.</p>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-num">04</div>
+                        <h3>СЛЕДИ ЗА ПРОГРЕССОМ</h3>
+                        <p>Изученные паттерны отмечаются автоматически, а профиль показывает успехи по каждой категории.</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURES -->
+        <section class="landing-section reveal" id="features">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div class="small-title">// FEATURES</div>
+                    <h2>ЧТО ВНУТРИ</h2>
+                    <p>Всё необходимое для изучения паттернов в одном месте</p>
+                </div>
+
+                <div class="features-grid">
+
+                    <div class="feature">
+                        <div class="feature-icon">🐍</div>
+                        <h3>PYTHON-КОД</h3>
+                        <p>К каждому паттерну — короткий рабочий пример с подсветкой синтаксиса.</p>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">🌍</div>
+                        <h3>ПРИМЕРЫ ИЗ ЖИЗНИ</h3>
+                        <p>Охранник, пульт, светофор: понятные аналогии делают абстрактные идеи наглядными.</p>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">🔎</div>
+                        <h3>ПОИСК И ФИЛЬТРЫ</h3>
+                        <p>Ищи паттерн по названию и описанию или показывай только нужную категорию.</p>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">⚡</div>
+                        <h3>СЛУЧАЙНЫЙ ПАТТЕРН</h3>
+                        <p>Не знаешь, с чего начать? Система сама откроет карточку для изучения.</p>
+                    </div>
+
+                    <div class="feature">
+                        <div class="feature-icon">📊</div>
+                        <h3>ЛИЧНЫЙ ПРОГРЕСС</h3>
+                        <p>Профиль оператора со статистикой по категориям и отметками об изученном.</p>
+                    </div>
+
+                    <div class="feature soon">
+                        <span class="badge-soon">SOON</span>
+                        <div class="feature-icon">🛠️</div>
+                        <h3>ПРАКТИЧЕСКИЕ ЗАДАЧИ</h3>
+                        <p>Задания для закрепления материала. Раздел находится в разработке.</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- PREVIEW (filled from data in script.js) -->
+        <section class="landing-section reveal" id="preview">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div class="small-title">// PREVIEW</div>
+                    <h2>ЗАГЛЯНИ ВНУТРЬ</h2>
+                    <p>Так выглядит разбор паттерна в базе знаний</p>
+                </div>
+
+                <div class="preview-grid" id="landingPreview"></div>
+
+            </div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="landing-section reveal" id="faq">
+            <div class="container">
+
+                <div class="section-heading">
+                    <div class="small-title">// FAQ</div>
+                    <h2>ЧАСТЫЕ ВОПРОСЫ</h2>
+                    <p>Коротко о главном</p>
+                </div>
+
+                <div class="faq">
+
+                    <details>
+                        <summary>Нужно ли знать Python?</summary>
+                        <p>Базовые знания помогут: примеры написаны на Python и намеренно короткие. Сами идеи паттернов не привязаны к языку и одинаково работают в Java, C#, C++ и других объектно-ориентированных языках.</p>
+                    </details>
+
+                    <details>
+                        <summary>С какого паттерна начать?</summary>
+                        <p>Хорошая отправная точка — Singleton, Factory Method и Observer: они просты и хорошо показывают саму идею паттернов. Или доверься кнопке «Случайный паттерн» в профиле.</p>
+                    </details>
+
+                    <details>
+                        <summary>Как считается прогресс?</summary>
+                        <p>Паттерн считается изученным, когда ты впервые открываешь его карточку. Прогресс виден в профиле и по каждой категории отдельно, его можно сбросить в любой момент.</p>
+                    </details>
+
+                    <details>
+                        <summary>Где хранятся мой аккаунт и прогресс?</summary>
+                        <p>Локально, в твоём браузере на этом устройстве. Если очистить данные сайта или открыть его на другом устройстве, аккаунт и прогресс там не появятся.</p>
+                    </details>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- FINAL CTA -->
+        <section class="landing-section cta-section reveal" id="start">
+            <div class="container">
+
+                <div class="cta-box">
+                    <div class="small-title">// READY?</div>
+                    <h2>ГОТОВ ВОЙТИ В СИСТЕМУ?</h2>
+                    <p>Создай аккаунт и начни собирать свою коллекцию паттернов.</p>
+
+                    <a href="#profile" class="btn btn-primary js-enter"
+                       data-mode="register"
+                       data-guest-text="СОЗДАТЬ АККАУНТ →">
+                        СОЗДАТЬ АККАУНТ →
+                    </a>
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- ========== PROFILE PAGE ========== -->
+    <main id="profileView" class="profile-page" hidden>
+        <div class="container">
+
+            <section class="profile-card">
+                <div class="profile-avatar" id="profileAvatar">?</div>
+
+                <div class="profile-info">
+                    <div class="profile-role">ОПЕРАТОР // ACCESS GRANTED</div>
+                    <h1 class="profile-name" id="profileName"></h1>
+                    <div class="profile-since" id="profileSince"></div>
+                </div>
+
+                <div class="profile-card-actions">
+                    <button class="btn btn-secondary" id="logoutBtn" type="button">ВЫЙТИ</button>
+                    <button class="auth-reset" id="resetBtn" type="button">сбросить прогресс</button>
+                </div>
+            </section>
+
+            <div class="progress-panel">
+                <div class="progress-info">
+                    <span>◈ УРОВЕНЬ ОБУЧЕНИЯ</span>
+
+                    <span class="progress-count">
+                        Изучено <span id="learnedCount">0</span> / 15
+                    </span>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
             </div>
 
-            <div class="progress-track">
-                <div class="progress-fill" id="progressFill"></div>
-            </div>
-        </div>
+            <div class="cat-grid" id="catGrid"></div>
 
-        <div class="controls">
+            <div class="profile-actions-bar">
+                <button class="btn btn-primary" id="openBaseBtn" type="button">
+                    ОТКРЫТЬ БАЗУ →
+                </button>
 
-            <div class="search-wrapper">
-                <span>⌕</span>
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Поиск паттерна... Например, Singleton"
-                    autocomplete="off"
-                >
-            </div>
-
-            <div class="filters">
-                <button class="filter-btn active" data-filter="all">ВСЕ</button>
-                <button class="filter-btn" data-filter="creational">ПОРОЖДАЮЩИЕ</button>
-                <button class="filter-btn" data-filter="structural">СТРУКТУРНЫЕ</button>
-                <button class="filter-btn" data-filter="behavioral">ПОВЕДЕНЧЕСКИЕ</button>
-            </div>
-
-            <div class="random-wrapper">
-                <button class="random-btn" onclick="randomPattern()">
-                    ⚡ RANDOM PATTERN
+                <button class="btn btn-secondary" id="randomBtn" type="button">
+                    СЛУЧАЙНЫЙ ПАТТЕРН
                 </button>
             </div>
 
+            <h4 class="profile-subtitle">// МОИ ПАТТЕРНЫ</h4>
+            <div class="pattern-chips" id="profileChips"></div>
+
+            <section id="database">
+
+                <div class="section-heading">
+                    <div class="small-title">// KNOWLEDGE DATABASE</div>
+                    <h2>БИБЛИОТЕКА ПАТТЕРНОВ</h2>
+                    <p>Выбери карточку, чтобы получить доступ к информации</p>
+                </div>
+
+                <div class="controls">
+
+                    <div class="search-wrapper">
+                        <span>⌕</span>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Поиск паттерна... Например, Singleton"
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="filters">
+                        <button class="filter-btn active" data-filter="all">ВСЕ</button>
+                        <button class="filter-btn" data-filter="creational">ПОРОЖДАЮЩИЕ</button>
+                        <button class="filter-btn" data-filter="structural">СТРУКТУРНЫЕ</button>
+                        <button class="filter-btn" data-filter="behavioral">ПОВЕДЕНЧЕСКИЕ</button>
+                    </div>
+
+                </div>
+
+                <div class="cards-grid" id="cardsGrid"></div>
+
+            </section>
+
         </div>
-
-        <div class="cards-grid" id="cardsGrid"></div>
-
     </main>
+
 
     <footer>
         <div class="footer-logo">CYBER://PATTERNS</div>
@@ -125,7 +402,64 @@
         <p>© 2026 // SOFTWARE ENGINEERING PROJECT</p>
     </footer>
 
-    <script src="js/script.js"></script>
+
+    <!-- AUTH MODAL -->
+    <div class="auth-overlay" id="authOverlay" aria-hidden="true">
+        <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+
+            <button class="auth-close" id="authClose" type="button" aria-label="Закрыть">✕</button>
+
+            <div class="auth-label">[ ACCESS CONTROL ]</div>
+            <h2 class="auth-title" id="authTitle">АВТОРИЗАЦИЯ</h2>
+
+            <!-- GUEST VIEW: login / register -->
+            <div id="authGuestView">
+                <div class="auth-tabs" role="tablist">
+                    <button class="auth-tab active" type="button" data-mode="login" role="tab">ВХОД</button>
+                    <button class="auth-tab" type="button" data-mode="register" role="tab">РЕГИСТРАЦИЯ</button>
+                </div>
+
+                <form id="authForm" novalidate>
+                    <div class="auth-field">
+                        <label for="authUsername">// USERNAME</label>
+                        <input type="text" id="authUsername" name="username"
+                               placeholder="operator_01" autocomplete="username"
+                               maxlength="20" spellcheck="false">
+                    </div>
+
+                    <div class="auth-field">
+                        <label for="authPassword">// PASSWORD</label>
+                        <input type="password" id="authPassword" name="password"
+                               placeholder="••••••••" autocomplete="current-password">
+                    </div>
+
+                    <div class="auth-field" id="confirmField" hidden>
+                        <label for="authConfirm">// CONFIRM PASSWORD</label>
+                        <input type="password" id="authConfirm" name="confirm"
+                               placeholder="••••••••" autocomplete="new-password">
+                    </div>
+
+                    <div class="auth-error" id="authError" role="alert"></div>
+
+                    <button class="btn btn-primary auth-submit" id="authSubmit" type="submit">
+                        ВОЙТИ →
+                    </button>
+                </form>
+
+                <p class="auth-note">
+                    // LOCAL MODE — аккаунты и прогресс хранятся только в этом браузере
+                </p>
+            </div>
+
+        </div>
+    </div>
+
+    <script defer src="js/modules/patterns.js"></script>
+    <script defer src="js/modules/categories.js"></script>
+    <script defer src="js/modules/progress.js"></script>
+    <script defer src="js/modules/ui.js"></script>
+    <script defer src="js/modules/auth-landing.js"></script>
+    <script defer src="js/modules/app.js"></script>
 
 </body>
 </html>
