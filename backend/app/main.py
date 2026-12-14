@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .database import Base, SessionLocal, engine
 from .exceptions import AppError
-from .routers import patterns, progress, quiz
+from .routers import architecture, patterns, progress, quiz
 from .seed.loader import seed_if_empty
 
 logger = logging.getLogger("patternsense")
@@ -78,6 +78,7 @@ def create_app() -> FastAPI:
     app.include_router(patterns.router)
     app.include_router(quiz.router)
     app.include_router(progress.router)
+    app.include_router(architecture.router)
 
     @app.get("/api/health", tags=["system"], summary="Health check")
     def health():
