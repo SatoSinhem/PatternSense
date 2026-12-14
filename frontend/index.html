@@ -1,131 +1,189 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a0a1a">
+    <meta name="description" content="PatternSense — интерактивный справочник паттернов проектирования: каталог, тесты, прогресс и архитектура приложения.">
 
-    <title>DESIGN PATTERNS // Cyberpunk Database</title>
+    <title>PatternSense // Design Patterns Database</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Russo+One&family=Exo+2:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%230a0a1a%22/%3E%3Cpath d=%22M6 24 16 6l10 18%22 fill=%22none%22 stroke=%22%2305d9e8%22 stroke-width=%223%22/%3E%3Ccircle cx=%2216%22 cy=%2219%22 r=%223%22 fill=%22%23ff2a6d%22/%3E%3C/svg%3E">
     <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
+    <a class="skip-link" href="#app">Перейти к содержимому</a>
 
     <div class="background"></div>
-    <canvas id="particles"></canvas>
+    <canvas id="particles" aria-hidden="true"></canvas>
     <div class="grid-bg"></div>
     <div class="scanlines"></div>
 
-    <header>
-        <div class="logo">CYBER<span>://</span>PATTERNS</div>
-        <div class="header-status">
-            <span class="status-dot"></span>SYSTEM ONLINE
+    <header class="site-header">
+        <a href="#/" class="logo">PATTERN<span>://</span>SENSE</a>
+
+        <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Открыть меню">
+            <span></span><span></span><span></span>
+        </button>
+
+        <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
+            <a href="#/" data-route="catalog">◈ КАТАЛОГ</a>
+            <a href="#/quiz" data-route="quiz">⚡ ТЕСТЫ</a>
+            <a href="#/dashboard" data-route="dashboard">▣ DASHBOARD</a>
+            <a href="#/architecture" data-route="architecture">⌬ ARCHITECTURE</a>
+        </nav>
+
+        <div class="header-status" id="apiStatus" role="status">
+            <span class="status-dot"></span><span class="status-text">CONNECTING…</span>
         </div>
     </header>
 
-    <section class="hero">
-        <div class="jp-decoration">サイバー 設計</div>
+    <main id="app" tabindex="-1">
 
-        <div class="hero-content">
-            <div class="hero-label">[ SOFTWARE ENGINEERING DATABASE ]</div>
+        <!-- ============================ CATALOG ============================ -->
+        <section class="view" data-view="catalog">
+            <section class="hero">
+                <div class="jp-decoration" aria-hidden="true">サイバー 設計</div>
 
-            <h1>
-                DESIGN PATTERNS
-                <br>
-                <span>// 設計パターン</span>
-            </h1>
+                <div class="hero-content">
+                    <div class="hero-label">[ SOFTWARE ENGINEERING DATABASE ]</div>
 
-            <p class="hero-description">
-                Изучи <span>15 паттернов проектирования</span>,
-                пойми архитектуру программного обеспечения
-                и стань архитектором цифрового мира.
-            </p>
+                    <h1>
+                        DESIGN PATTERNS
+                        <br>
+                        <span>// 設計パターン</span>
+                    </h1>
 
-            <div class="hero-buttons">
-                <a href="#database" class="btn btn-primary">
-                    ВОЙТИ В СИСТЕМУ →
-                </a>
+                    <p class="hero-description">
+                        Изучи <span id="heroCount">18</span> <span>паттернов проектирования</span>,
+                        проверь себя в тестах и посмотри, как паттерны работают
+                        внутри самого PatternSense.
+                    </p>
 
-                <button class="btn btn-secondary" onclick="randomPattern()">
-                    СЛУЧАЙНЫЙ ПАТТЕРН
-                </button>
+                    <div class="hero-buttons">
+                        <a href="#database" class="btn btn-primary">ВОЙТИ В СИСТЕМУ →</a>
+                        <a href="#/quiz" class="btn btn-secondary">ПРОЙТИ ТЕСТ</a>
+                        <button class="btn btn-ghost" type="button" data-action="random">СЛУЧАЙНЫЙ ПАТТЕРН</button>
+                    </div>
+
+                    <div class="hero-bottom" id="heroStats">
+                        [ 18 PATTERNS ] — [ 03 CATEGORIES ] — [ INFINITE POSSIBILITIES ]
+                    </div>
+                </div>
+            </section>
+
+            <div id="database" class="container">
+                <div class="section-heading">
+                    <div class="small-title">// KNOWLEDGE DATABASE</div>
+                    <h2>БИБЛИОТЕКА ПАТТЕРНОВ</h2>
+                    <p>Нажми на карточку, чтобы открыть описание, пример кода и тест</p>
+                </div>
+
+                <div class="progress-panel">
+                    <div class="progress-info">
+                        <span>◈ УРОВЕНЬ ОБУЧЕНИЯ</span>
+                        <span class="progress-count">
+                            Изучено <span id="learnedCount">0</span> / <span id="totalCount">0</span>
+                            · Освоено <span id="masteredCount">0</span>
+                        </span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-label="Изучено паттернов" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                        <div class="progress-fill progress-fill--mastered" id="masteredFill"></div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <div class="search-row">
+                        <div class="search-wrapper">
+                            <span aria-hidden="true">⌕</span>
+                            <input type="search" id="searchInput" maxlength="60"
+                                   placeholder="Поиск паттерна… Например, Singleton"
+                                   aria-label="Поиск паттерна" autocomplete="off">
+                            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+                        </div>
+                        <label class="select-wrapper">
+                            <span class="visually-hidden">Режим поиска</span>
+                            <select id="searchMode" aria-label="Режим поиска">
+                                <option value="fulltext">ПО ВСЕМУ ТЕКСТУ</option>
+                                <option value="name">ПО НАЗВАНИЮ</option>
+                                <option value="fuzzy">С ОПЕЧАТКАМИ</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="filters" role="group" aria-label="Категория">
+                        <button class="filter-btn active" data-filter="">ВСЕ</button>
+                        <button class="filter-btn" data-filter="creational">ПОРОЖДАЮЩИЕ</button>
+                        <button class="filter-btn" data-filter="structural">СТРУКТУРНЫЕ</button>
+                        <button class="filter-btn" data-filter="behavioral">ПОВЕДЕНЧЕСКИЕ</button>
+                    </div>
+
+                    <div class="filters filters--status" role="group" aria-label="Статус изучения">
+                        <button class="status-btn active" data-status="">ЛЮБОЙ СТАТУС</button>
+                        <button class="status-btn" data-status="new">НОВЫЕ</button>
+                        <button class="status-btn" data-status="studied">ИЗУЧЕННЫЕ</button>
+                        <button class="status-btn" data-status="mastered">★ ОСВОЕННЫЕ</button>
+                    </div>
+
+                    <div class="random-wrapper">
+                        <span class="result-count" id="resultCount" aria-live="polite"></span>
+                        <button class="random-btn" type="button" data-action="random">⚡ RANDOM PATTERN</button>
+                    </div>
+                </div>
+
+                <div class="cards-grid" id="cardsGrid" aria-live="polite"></div>
             </div>
+        </section>
 
-            <div class="hero-bottom">
-                [ 15 PATTERNS ] — [ 03 CATEGORIES ] — [ INFINITE POSSIBILITIES ]
+        <!-- ============================== QUIZ ============================= -->
+        <section class="view container page" data-view="quiz" hidden>
+            <div class="section-heading">
+                <div class="small-title">// TRAINING PROTOCOL</div>
+                <h2>ТЕСТЫ ПО ПАТТЕРНАМ</h2>
+                <p>Ответь на вопросы — сервер проверит ответы и обновит твой прогресс</p>
             </div>
-        </div>
-    </section>
+            <div id="quizRoot"></div>
+        </section>
 
-    <main id="database" class="container">
-
-        <div class="section-heading">
-            <div class="small-title">// KNOWLEDGE DATABASE</div>
-            <h2>БИБЛИОТЕКА ПАТТЕРНОВ</h2>
-            <p>Выбери карточку, чтобы получить доступ к информации</p>
-        </div>
-
-        <div class="progress-panel">
-            <div class="progress-info">
-                <span>◈ УРОВЕНЬ ОБУЧЕНИЯ</span>
-
-                <span class="progress-count">
-                    Изучено <span id="learnedCount">0</span> / 15
-                </span>
+        <!-- =========================== DASHBOARD =========================== -->
+        <section class="view container page" data-view="dashboard" hidden>
+            <div class="section-heading">
+                <div class="small-title">// USER TELEMETRY</div>
+                <h2>DASHBOARD</h2>
+                <p>Прогресс изучения и результаты тестов</p>
             </div>
+            <div id="dashboardRoot"></div>
+        </section>
 
-            <div class="progress-track">
-                <div class="progress-fill" id="progressFill"></div>
+        <!-- ========================= ARCHITECTURE ========================== -->
+        <section class="view container page" data-view="architecture" hidden>
+            <div class="section-heading">
+                <div class="small-title">// SYSTEM BLUEPRINT</div>
+                <h2>ARCHITECTURE</h2>
+                <p>Как паттерны проектирования используются внутри самого PatternSense</p>
             </div>
-        </div>
-
-        <div class="controls">
-
-            <div class="search-wrapper">
-                <span>⌕</span>
-                <input
-                    type="text"
-                    id="searchInput"
-                    placeholder="Поиск паттерна... Например, Singleton"
-                    autocomplete="off"
-                >
-            </div>
-
-            <div class="filters">
-                <button class="filter-btn active" data-filter="all">ВСЕ</button>
-                <button class="filter-btn" data-filter="creational">ПОРОЖДАЮЩИЕ</button>
-                <button class="filter-btn" data-filter="structural">СТРУКТУРНЫЕ</button>
-                <button class="filter-btn" data-filter="behavioral">ПОВЕДЕНЧЕСКИЕ</button>
-            </div>
-
-            <div class="random-wrapper">
-                <button class="random-btn" onclick="randomPattern()">
-                    ⚡ RANDOM PATTERN
-                </button>
-            </div>
-
-        </div>
-
-        <div class="cards-grid" id="cardsGrid"></div>
+            <div id="architectureRoot"></div>
+        </section>
 
     </main>
 
     <footer>
-        <div class="footer-logo">CYBER://PATTERNS</div>
+        <div class="footer-logo">PATTERN://SENSE</div>
         <p>DESIGN PATTERNS KNOWLEDGE DATABASE</p>
         <p>LEARN • BUILD • CREATE • REPEAT</p>
         <div class="footer-jp">未来を設計する</div>
+        <p><a href="/docs" target="_blank" rel="noopener">API DOCS (SWAGGER)</a></p>
         <p>© 2026 // SOFTWARE ENGINEERING PROJECT</p>
     </footer>
 
-    <script src="js/script.js"></script>
+    <div class="toast-stack" id="toastStack" aria-live="assertive"></div>
 
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
