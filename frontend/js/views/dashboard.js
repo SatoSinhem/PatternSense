@@ -121,7 +121,7 @@ function render(data) {
 
     root().innerHTML = `
         <div class="stat-grid">
-            ${statTile("ИЗУЧЕНО", `${data.studied}<small>/${data.total_patterns}</small>`, "открытых карточек")}
+            ${statTile("ИЗУЧЕНО", `${data.studied}<small>/${data.total_patterns}</small>`, "изученных паттернов")}
             ${statTile("ОСВОЕНО", percent(data.completion), `${data.mastered} из ${data.total_patterns} паттернов`)}
             ${statTile("ТЕСТЫ", `${data.quizzes_passed}<small>/${data.quiz_attempts}</small>`, "пройдено / всего попыток")}
             ${statTile("СРЕДНИЙ БАЛЛ", percent(data.average_score), `лучший — ${percent(data.best_score)}`)}
