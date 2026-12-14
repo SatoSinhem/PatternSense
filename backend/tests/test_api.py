@@ -223,6 +223,8 @@ def test_empty_dashboard(client, headers):
     assert dashboard["completion"] == 0
     assert dashboard["average_score"] == 0
     assert dashboard["recommendation"]["slug"] == "singleton"
+    assert dashboard["recommendation"]["action"] == "study"
+    assert dashboard["pass_threshold"] == 0.7
 
 
 # --------------------------------------------------------------- architecture

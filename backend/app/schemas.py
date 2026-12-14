@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -171,6 +172,7 @@ class ActivityOut(ORMModel):
 class Recommendation(BaseModel):
     slug: str
     name: str
+    action: Literal["study", "quiz"]
     reason: str
 
 
@@ -179,6 +181,7 @@ class DashboardOut(BaseModel):
     studied: int
     mastered: int
     completion: float
+    pass_threshold: float
     quiz_attempts: int
     quizzes_passed: int
     average_score: float

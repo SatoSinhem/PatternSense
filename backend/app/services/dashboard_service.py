@@ -65,6 +65,7 @@ class DashboardService:
             studied=len(records),
             mastered=len(mastered_ids),
             completion=len(mastered_ids) / total if total else 0.0,
+            pass_threshold=threshold,
             quiz_attempts=len(results),
             quizzes_passed=sum(score >= threshold for score in scores),
             average_score=sum(scores) / len(scores) if scores else 0.0,
@@ -92,8 +93,12 @@ class DashboardService:
         """Suggest the next step: first open a new pattern, then pass its quiz."""
         for pattern in all_patterns:
             if pattern.id not in records:
-                return Recommendation(slug=pattern.slug, name=pattern.name, reason="Ещё не изучен")
+                return Recommendation(
+                    slug=pattern.slug, name=pattern.name, action="study", reason="Ещё не изучен"
+                )
         for pattern in all_patterns:
             if pattern.id not in mastered_ids:
-                return Recommendation(slug=pattern.slug, name=pattern.name, reason="Тест ещё не пройден")
+                return Recommendation(
+                    slug=pattern.slug, name=pattern.name, action="quiz", reason="Тест ещё не пройден"
+                )
         return None
