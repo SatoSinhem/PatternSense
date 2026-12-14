@@ -144,3 +144,10 @@ class Activity(Base):
     kind: Mapped[str] = mapped_column(String(30))
     message: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+CATEGORY_MODELS: dict[str, type[Pattern]] = {
+    "creational": CreationalPattern,
+    "structural": StructuralPattern,
+    "behavioral": BehavioralPattern,
+}

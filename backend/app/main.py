@@ -1,0 +1,78 @@
+"""Application entry point.
+
+Start the server from the ``backend`` directory::
+
+    uvicorn app.main:app --reload
+
+Swagger UI is available at http://127.0.0.1:8000/docs.
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import get_settings
+from .database import Base, SessionLocal, engine
+from .exceptions import AppError
+from .routers import patterns
+from .seed.loader import seed_if_empty
+
+logger = logging.getLogger("patternsense")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(engine)
+    with SessionLocal() as session:
+        created = seed_if_empty(session)
+    if created:
+        logger.info("Database seeded with %s patterns", created)
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.version,
+        description="REST API of PatternSense — an interactive guide to design patterns.",
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(_request: Request, exc: AppError):
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(_request: Request, exc: Exception):
+        logger.exception("Unhandled error", exc_info=exc)
+        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+    app.include_router(patterns.router)
+
+    @app.get("/api/health", tags=["system"], summary="Health check")
+    def health():
+        return {"status": "ok", "version": settings.version}
+
+    # The frontend is plain static files served by the same server, so the
+    # browser talks to the API without any CORS or proxy configuration.
+    if settings.frontend_dir.is_dir():
+        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+
+    return app
+
+
+app = create_app()
