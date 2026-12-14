@@ -2,7 +2,6 @@
 // ENTRY POINT: hash router and global UI
 // ========================================
 
-import { api } from "./api.js";
 import { startParticles } from "./particles.js";
 import { initArchitecture } from "./views/architecture.js";
 import { initCatalog, openPattern, randomPattern } from "./views/catalog.js";
@@ -108,24 +107,9 @@ window.addEventListener("scroll", () => {
     document.body.classList.toggle("scrolled", window.scrollY > 10);
 }, { passive: true });
 
-// ------------------------------------------------------------- API status
-
-async function checkApi() {
-    const status = document.getElementById("apiStatus");
-    try {
-        const health = await api.health();
-        status.className = "header-status online";
-        status.querySelector(".status-text").textContent = `SYSTEM ONLINE · v${health.version}`;
-    } catch {
-        status.className = "header-status offline";
-        status.querySelector(".status-text").textContent = "API OFFLINE";
-    }
-}
 
 // ------------------------------------------------------------------ start
 
 startParticles(document.getElementById("particles"));
-checkApi();
-setInterval(checkApi, 30000);
 window.addEventListener("hashchange", route);
 route();
