@@ -13,6 +13,8 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -20,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .database import Base, SessionLocal, engine
 from .exceptions import AppError
-from .routers import patterns
+from .routers import patterns, progress, quiz
 from .seed.loader import seed_if_empty
 
 logger = logging.getLogger("patternsense")
@@ -56,12 +58,26 @@ def create_app() -> FastAPI:
     async def handle_app_error(_request: Request, exc: AppError):
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(_request: Request, exc: RequestValidationError):
+        # One readable message for the UI plus the full list for developers.
+        errors = exc.errors()
+        first = errors[0] if errors else {}
+        field = ".".join(str(part) for part in first.get("loc", ()) if part not in ("body", "query"))
+        message = f"{field}: {first.get('msg', 'invalid value')}" if field else first.get("msg", "")
+        return JSONResponse(
+            status_code=422,
+            content={"detail": message, "errors": jsonable_encoder(errors)},
+        )
+
     @app.exception_handler(Exception)
     async def handle_unexpected_error(_request: Request, exc: Exception):
         logger.exception("Unhandled error", exc_info=exc)
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
     app.include_router(patterns.router)
+    app.include_router(quiz.router)
+    app.include_router(progress.router)
 
     @app.get("/api/health", tags=["system"], summary="Health check")
     def health():

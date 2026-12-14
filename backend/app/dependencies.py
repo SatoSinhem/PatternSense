@@ -7,9 +7,20 @@ from typing import Annotated
 from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
+from .config import Settings, get_settings
 from .database import get_db
-from .repositories import PatternRepository, ProgressRepository
+from .events import EventBus, build_event_bus
+from .repositories import (
+    ActivityRepository,
+    PatternRepository,
+    ProgressRepository,
+    QuestionRepository,
+    QuizResultRepository,
+)
+from .services.dashboard_service import DashboardService
 from .services.pattern_service import PatternService
+from .services.progress_service import ProgressService
+from .services.quiz_service import QuizService
 
 UUID_PATTERN = r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 
@@ -33,3 +44,33 @@ OptionalClientId = Annotated[
 
 def get_pattern_service(db: DbSession) -> PatternService:
     return PatternService(PatternRepository(db), ProgressRepository(db))
+
+
+def get_event_bus(db: DbSession) -> EventBus:
+    return build_event_bus(db)
+
+
+Bus = Annotated[EventBus, Depends(get_event_bus)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def get_quiz_service(db: DbSession, bus: Bus, settings: AppSettings) -> QuizService:
+    return QuizService(
+        PatternRepository(db), QuestionRepository(db), QuizResultRepository(db), bus, settings
+    )
+
+
+def get_progress_service(db: DbSession, bus: Bus) -> ProgressService:
+    return ProgressService(
+        PatternRepository(db), ProgressRepository(db), QuizResultRepository(db), bus
+    )
+
+
+def get_dashboard_service(db: DbSession, settings: AppSettings) -> DashboardService:
+    return DashboardService(
+        PatternRepository(db),
+        ProgressRepository(db),
+        QuizResultRepository(db),
+        ActivityRepository(db),
+        settings,
+    )
