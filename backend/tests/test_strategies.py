@@ -53,7 +53,7 @@ def test_fuzzy_search_rejects_unrelated_text(patterns):
 
 def test_category_filter(patterns):
     result = CategoryFilter("structural").apply(patterns)
-    assert len(result) == 5
+    assert len(result) == 7
     assert {p.category for p in result} == {"structural"}
 
 
@@ -66,7 +66,7 @@ def test_status_filter(patterns):
     assert names(StatusFilter("mastered", status["studied"], status["mastered"]).apply(patterns)) == [
         "Factory Method"
     ]
-    assert len(StatusFilter("new", status["studied"], status["mastered"]).apply(patterns)) == 16
+    assert len(StatusFilter("new", status["studied"], status["mastered"]).apply(patterns)) == 19
 
 
 def test_finder_combines_filters_and_search(patterns):

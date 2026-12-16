@@ -90,7 +90,7 @@ ENTRIES: tuple[_Entry, ...] = (
         problem="Если сервисы сами пишут SQLAlchemy-запросы, бизнес-логика смешивается с деталями "
         "хранения, а код сложно тестировать и менять.",
         solution="Репозитории предоставляют методы уровня предметной области: list_all(), "
-        "get_by_slug(), get_or_create(). Общий CRUD вынесен в generic-класс SqlAlchemyRepository.",
+        "get_by_slug(), get_or_create(). Общий CRUD вынесен в generic-класс SqlAlchemyRepository. (Дополнительный паттерн: в учебнике он не описан.)",
         benefit="Сервисы зависят от простого интерфейса (DIP), а все запросы к БД собраны в одном модуле.",
         snippets=(
             _Snippet("Базовый generic-репозиторий", repositories.SqlAlchemyRepository),

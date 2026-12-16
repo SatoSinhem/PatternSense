@@ -2,6 +2,7 @@
 // ENTRY POINT: hash router and global UI
 // ========================================
 
+import { currentUser, initAuth, openAuth, renderProfile } from "./auth.js";
 import { startParticles } from "./particles.js";
 import { initArchitecture } from "./views/architecture.js";
 import { initCatalog, openPattern, randomPattern } from "./views/catalog.js";
@@ -9,6 +10,7 @@ import { initDashboard } from "./views/dashboard.js";
 import { initQuiz } from "./views/quiz.js";
 
 const TITLES = {
+    home: "PatternSense // Design Patterns",
     catalog: "PatternSense // Design Patterns Database",
     quiz: "Тесты // PatternSense",
     dashboard: "Dashboard // PatternSense",
@@ -36,15 +38,23 @@ function showView(name) {
 }
 
 async function route() {
-    // Plain anchors like "#database" scroll inside the catalog page.
+    // Plain anchors like "#about" scroll inside the home page.
     if (location.hash && !location.hash.startsWith("#/")) {
-        showView("catalog");
-        await initCatalog();
+        showView("home");
         return;
     }
 
     const { view, param } = parseHash();
     const previous = document.querySelector(".view:not([hidden])")?.dataset.view;
+
+    // профиль и библиотека доступны только после входа
+    if ((view === "catalog" || view === "pattern") && !currentUser()) {
+        history.replaceState(null, "", location.pathname);
+        showView("home");
+        openAuth("login");
+        return;
+    }
+    if (view === "catalog" || view === "pattern") renderProfile();
 
     switch (view) {
         case "quiz":
@@ -64,9 +74,12 @@ async function route() {
             await initCatalog();
             openPattern(param);
             return;
-        default:
+        case "catalog":
             showView("catalog");
             await initCatalog();
+            break;
+        default:
+            showView("home");
     }
 
     if (previous && previous !== view) {
@@ -97,7 +110,7 @@ document.addEventListener("keydown", event => {
 
 document.addEventListener("click", event => {
     if (event.target.closest('[data-action="random"]')) {
-        if (parseHash().view !== "" && location.hash.startsWith("#/")) location.hash = "#/";
+        if (parseHash().view !== "catalog") location.hash = "#/catalog";
         setTimeout(randomPattern, 50);
     }
 });
@@ -110,6 +123,7 @@ window.addEventListener("scroll", () => {
 
 // ------------------------------------------------------------------ start
 
+initAuth();
 startParticles(document.getElementById("particles"));
 window.addEventListener("hashchange", route);
 route();

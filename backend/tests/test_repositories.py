@@ -6,7 +6,7 @@ CLIENT = "00000000-0000-4000-8000-000000000001"
 
 def test_list_all_keeps_catalogue_order(session):
     patterns = PatternRepository(session).list_all()
-    assert len(patterns) == 18
+    assert len(patterns) == 21
     assert patterns[0].name == "Singleton"
     assert [p.position for p in patterns] == sorted(p.position for p in patterns)
 
@@ -20,8 +20,8 @@ def test_get_by_slug_returns_category_subclass(session):
 def test_count_by_category(session):
     assert PatternRepository(session).count_by_category() == {
         "creational": 5,
-        "structural": 5,
-        "behavioral": 8,
+        "structural": 7,
+        "behavioral": 9,
     }
 
 
@@ -45,7 +45,7 @@ def test_pick_random_respects_filters(session):
     assert {q.pattern_id for q in questions} == {pattern.id}
 
     structural = QuestionRepository(session).pick_random(limit=50, category="structural")
-    assert len(structural) == 15
+    assert len(structural) == 21
     assert {q.pattern.category for q in structural} == {"structural"}
 
 

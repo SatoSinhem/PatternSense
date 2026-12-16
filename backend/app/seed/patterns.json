@@ -108,7 +108,7 @@
       "Когда объекты должны быть совместимы друг с другом.",
       "Когда нужно создавать семейства компонентов для разных платформ."
     ],
-    "code": "class DarkFactory:\n    def button(self):\n        return \"Dark Button\"\n\n    def window(self):\n        return \"Dark Window\"\n\nclass LightFactory:\n    def button(self):\n        return \"Light Button\"\n\n    def window(self):\n        return \"Light Window\"\n\nui = DarkFactory()\nprint(ui.button())\nprint(ui.window())",
+    "code": "from abc import ABC, abstractmethod\n\nclass Button(ABC):\n    @abstractmethod\n    def render(self): ...\n\nclass Window(ABC):\n    @abstractmethod\n    def render(self): ...\n\nclass DarkButton(Button):\n    def render(self):\n        return \"Dark Button\"\n\nclass DarkWindow(Window):\n    def render(self):\n        return \"Dark Window\"\n\nclass LightButton(Button):\n    def render(self):\n        return \"Light Button\"\n\nclass LightWindow(Window):\n    def render(self):\n        return \"Light Window\"\n\nclass UIFactory(ABC):\n    @abstractmethod\n    def button(self) -> Button: ...\n    @abstractmethod\n    def window(self) -> Window: ...\n\nclass DarkFactory(UIFactory):\n    def button(self):\n        return DarkButton()\n    def window(self):\n        return DarkWindow()\n\nclass LightFactory(UIFactory):\n    def button(self):\n        return LightButton()\n    def window(self):\n        return LightWindow()\n\ndef client(factory: UIFactory):\n    print(factory.button().render())\n    print(factory.window().render())\n\nclient(DarkFactory())",
     "life": "Комплект мебели: стол и стулья покупаются в одном стиле и гармонично сочетаются.",
     "questions": [
       {
@@ -151,7 +151,7 @@
     "category": "creational",
     "icon": "🧱",
     "slogan": "Сложный объект собирается поэтапно.",
-    "description": "Builder отделяет процесс построения сложного объекта от его представления. Позволяет создавать разные варианты объекта, используя одинаковую последовательность этапов.",
+    "description": "Builder позволяет создавать сложные объекты пошагово. Один и тот же код конструирования может создавать разные типы и представления объекта.",
     "uses": [
       "Когда объект имеет много параметров.",
       "Когда создание объекта состоит из нескольких этапов.",
@@ -200,13 +200,13 @@
     "category": "creational",
     "icon": "🧬",
     "slogan": "Создавай копии уже существующих объектов.",
-    "description": "Prototype позволяет создавать новые объекты путём копирования существующих экземпляров. Это удобно, когда создание объекта с нуля дорого или требует сложной настройки.",
+    "description": "Prototype позволяет копировать существующие объекты, не делая код зависимым от их классов. Клонирование поручается самому копируемому объекту.",
     "uses": [
-      "Когда объекты имеют сложную конфигурацию.",
-      "Когда требуется быстро создавать похожие объекты.",
+      "Когда код не должен зависеть от конкретных классов копируемых объектов.",
+      "Когда нужно сократить число подклассов, различающихся только способом инициализации объектов.",
       "Когда создание объекта с нуля требует много ресурсов."
     ],
-    "code": "import copy\n\nclass Enemy:\n    def __init__(self, name, hp):\n        self.name = name\n        self.hp = hp\n\noriginal = Enemy(\"Robot\", 100)\nclone = copy.deepcopy(original)\n\nclone.name = \"Robot Clone\"\n\nprint(original.name)\nprint(clone.name)",
+    "code": "import copy\n\nclass Enemy:\n    def __init__(self, name, hp):\n        self.name = name\n        self.hp = hp\n\n    def clone(self):  # объект копирует себя сам\n        return copy.deepcopy(self)\n\noriginal = Enemy(\"Robot\", 100)\nclone = original.clone()\n\nclone.name = \"Robot Clone\"\n\nprint(original.name)\nprint(clone.name)",
     "life": "Клонирование персонажа в игре с сохранением его характеристик.",
     "questions": [
       {
@@ -294,6 +294,96 @@
     ]
   },
   {
+    "name": "Flyweight",
+    "category": "structural",
+    "icon": "🪶",
+    "slogan": "Общее храним один раз",
+    "description": "Flyweight позволяет уместить больше объектов в оперативной памяти, разделяя общие части состояния между объектами вместо хранения всех данных в каждом из них.",
+    "uses": [
+      "Только когда программа должна поддерживать огромное число объектов, которые едва помещаются в доступную RAM."
+    ],
+    "code": "class TreeType:  # внутреннее (общее) состояние\n    def __init__(self, name, color):\n        self.name = name\n        self.color = color\n\nclass TreeFactory:\n    types = {}\n\n    @classmethod\n    def get(cls, name, color):\n        key = (name, color)\n        if key not in cls.types:\n            cls.types[key] = TreeType(name, color)\n        return cls.types[key]\n\nclass Tree:  # внешнее (уникальное) состояние\n    def __init__(self, x, y, kind):\n        self.x, self.y, self.kind = x, y, kind\n\na = Tree(1, 2, TreeFactory.get(\"Oak\", \"green\"))\nb = Tree(5, 7, TreeFactory.get(\"Oak\", \"green\"))\nprint(a.kind is b.kind)",
+    "life": "Лес в игре: тысячи деревьев используют одну общую модель, различаются только координаты.",
+    "questions": [
+      {
+        "text": "Что такое внутреннее состояние легковеса?",
+        "options": [
+          "Неизменяемые общие данные внутри объекта",
+          "Уникальные данные, передаваемые извне",
+          "История изменений объекта"
+        ],
+        "correct": 0,
+        "explanation": "Общие данные можно разделять между объектами."
+      },
+      {
+        "text": "Когда стоит применять Flyweight?",
+        "options": [
+          "Когда нужен ровно один объект",
+          "Когда огромное число объектов едва помещается в RAM",
+          "Когда нужно отменять действия"
+        ],
+        "correct": 1,
+        "explanation": "Это оптимизация памяти."
+      },
+      {
+        "text": "Зачем нужна фабрика легковесов?",
+        "options": [
+          "Удалять все объекты",
+          "Хранить координаты каждого объекта",
+          "Возвращать существующий легковес или создавать новый"
+        ],
+        "correct": 2,
+        "explanation": "Фабрика управляет пулом общих объектов."
+      }
+    ]
+  },
+  {
+    "name": "Bridge",
+    "category": "structural",
+    "icon": "🌉",
+    "slogan": "Две иерархии вместо одной",
+    "description": "Bridge разделяет большой класс или набор тесно связанных классов на две отдельные иерархии — абстракцию и реализацию, — которые можно развивать независимо друг от друга.",
+    "uses": [
+      "Когда нужно разделить монолитный класс с несколькими вариантами функциональности.",
+      "Когда класс нужно расширять в нескольких независимых измерениях.",
+      "Когда нужно менять реализацию во время выполнения."
+    ],
+    "code": "class TV:\n    def enable(self):\n        return \"TV on\"\n\nclass Radio:\n    def enable(self):\n        return \"Radio on\"\n\nclass Remote:  # абстракция\n    def __init__(self, device):  # реализация\n        self.device = device\n\n    def power(self):\n        return self.device.enable()\n\nclass AdvancedRemote(Remote):\n    def mute(self):\n        return \"Muted\"\n\nprint(Remote(TV()).power())\nprint(AdvancedRemote(Radio()).power())",
+    "life": "Пульт и устройство: разные пульты управляют разными устройствами.",
+    "questions": [
+      {
+        "text": "Что разделяет Bridge?",
+        "options": [
+          "Абстракцию и реализацию на две иерархии",
+          "Объект и его копии",
+          "Отправителя и получателей уведомлений"
+        ],
+        "correct": 0,
+        "explanation": "Обе иерархии развиваются независимо."
+      },
+      {
+        "text": "Класс растёт по двум независимым измерениям: форма и цвет. Что применить?",
+        "options": [
+          "Singleton",
+          "Bridge",
+          "Memento"
+        ],
+        "correct": 1,
+        "explanation": "Bridge выносит одно измерение в отдельную иерархию."
+      },
+      {
+        "text": "Как абстракция выполняет низкоуровневую работу?",
+        "options": [
+          "Наследует все реализации",
+          "Копирует код реализации",
+          "Делегирует объекту реализации"
+        ],
+        "correct": 2,
+        "explanation": "Абстракция хранит ссылку на реализацию."
+      }
+    ]
+  },
+  {
     "name": "Decorator",
     "category": "structural",
     "icon": "🎨",
@@ -304,7 +394,7 @@
       "Когда дополнительные возможности должны подключаться динамически.",
       "Когда наследование становится слишком сложным."
     ],
-    "code": "class Coffee:\n    def cost(self):\n        return 100\n\nclass MilkDecorator:\n    def __init__(self, coffee):\n        self.coffee = coffee\n\n    def cost(self):\n        return self.coffee.cost() + 30\n\ncoffee = MilkDecorator(Coffee())\nprint(coffee.cost())",
+    "code": "class Coffee:\n    def cost(self):\n        return 100\n\nclass CoffeeDecorator(Coffee):  # тот же интерфейс, что у Coffee\n    def __init__(self, coffee):\n        self.coffee = coffee\n\n    def cost(self):\n        return self.coffee.cost()\n\nclass MilkDecorator(CoffeeDecorator):\n    def cost(self):\n        return super().cost() + 30\n\ncoffee = MilkDecorator(Coffee())\nprint(coffee.cost())",
     "life": "Обычный кофе: добавление молока или сиропа меняет напиток, но не сам рецепт основы.",
     "questions": [
       {
@@ -402,7 +492,7 @@
       "Когда объект создаётся только при необходимости.",
       "Когда требуется кэширование результатов."
     ],
-    "code": "class Database:\n    def query(self):\n        return \"Database response\"\n\nclass Proxy:\n    def __init__(self):\n        self.db = Database()\n\n    def query(self, user):\n        if user == \"admin\":\n            return self.db.query()\n        return \"Access denied\"\n\nproxy = Proxy()\nprint(proxy.query(\"admin\"))",
+    "code": "from abc import ABC, abstractmethod\n\nclass Service(ABC):  # общий интерфейс\n    @abstractmethod\n    def query(self): ...\n\nclass Database(Service):\n    def query(self):\n        return \"Database response\"\n\nclass Proxy(Service):\n    def __init__(self, db, user):\n        self.db = db\n        self.user = user\n\n    def query(self):\n        if self.user == \"admin\":\n            return self.db.query()\n        return \"Access denied\"\n\nproxy = Proxy(Database(), \"admin\")\nprint(proxy.query())",
     "life": "Охранник в здании: проверяет посетителей перед тем, как разрешить доступ.",
     "questions": [
       {
@@ -500,7 +590,7 @@
       "Когда создаётся система уведомлений.",
       "Когда нужно реализовать подписки и события."
     ],
-    "code": "class Subject:\n    def __init__(self):\n        self.observers = []\n\n    def subscribe(self, observer):\n        self.observers.append(observer)\n\n    def notify(self, message):\n        for observer in self.observers:\n            observer.update(message)\n\nclass User:\n    def update(self, message):\n        print(message)\n\nsubject = Subject()\nsubject.subscribe(User())\nsubject.notify(\"New update!\")",
+    "code": "class Subject:\n    def __init__(self):\n        self.observers = []\n\n    def subscribe(self, observer):\n        self.observers.append(observer)\n\n    def unsubscribe(self, observer):\n        self.observers.remove(observer)\n\n    def notify(self, message):\n        for observer in self.observers:\n            observer.update(message)\n\nclass User:\n    def update(self, message):\n        print(message)\n\nsubject = Subject()\nsubject.subscribe(User())\nsubject.notify(\"New update!\")",
     "life": "Подписка на YouTube: автор публикует видео, а подписчики получают уведомление.",
     "questions": [
       {
@@ -598,7 +688,7 @@
       "Когда операции должны храниться в очереди.",
       "Когда отправитель не должен знать детали выполнения команды."
     ],
-    "code": "class Light:\n    def on(self):\n        print(\"Light ON\")\n\nclass TurnOnCommand:\n    def __init__(self, light):\n        self.light = light\n\n    def execute(self):\n        self.light.on()\n\nclass Remote:\n    def press(self, command):\n        command.execute()\n\nlight = Light()\ncommand = TurnOnCommand(light)\nRemote().press(command)",
+    "code": "class Light:\n    def on(self):\n        print(\"Light ON\")\n\nclass TurnOnCommand:\n    def __init__(self, light):\n        self.light = light\n\n    def execute(self):\n        self.light.on()\n\nclass Remote:\n    def __init__(self, command):\n        self.command = command\n\n    def press(self):\n        self.command.execute()\n\nlight = Light()\ncommand = TurnOnCommand(light)\nRemote(command).press()",
     "life": "Кнопка пульта: нажатие запускает заранее определённую команду телевизора.",
     "questions": [
       {
@@ -633,6 +723,51 @@
         ],
         "correct": 2,
         "explanation": "Инициатор не знает, что именно делает команда."
+      }
+    ]
+  },
+  {
+    "name": "Memento",
+    "category": "behavioral",
+    "icon": "💾",
+    "slogan": "Снимок, чтобы вернуться",
+    "description": "Memento позволяет сохранять и восстанавливать предыдущее состояние объекта, не раскрывая подробностей его реализации.",
+    "uses": [
+      "Когда нужно создавать снимки состояния объекта, чтобы восстанавливать прежнее состояние.",
+      "Когда прямой доступ к полям, геттерам и сеттерам объекта нарушает его инкапсуляцию."
+    ],
+    "code": "class Snapshot:  # снимок\n    def __init__(self, text):\n        self._text = text\n\nclass Editor:  # создатель снимков\n    def __init__(self):\n        self._text = \"\"\n\n    def type(self, words):\n        self._text += words\n\n    def save(self):\n        return Snapshot(self._text)\n\n    def restore(self, snapshot):\n        self._text = snapshot._text\n\n    def show(self):\n        return self._text\n\neditor = Editor()\nhistory = []  # опекун хранит снимки, не заглядывая в них\neditor.type(\"Hello\")\nhistory.append(editor.save())\neditor.type(\" world\")\neditor.restore(history.pop())\nprint(editor.show())",
+    "life": "Сохранение в игре: можно вернуться к сохранённой точке.",
+    "questions": [
+      {
+        "text": "Кто создаёт снимок в Memento?",
+        "options": [
+          "Сам объект-создатель (Originator)",
+          "Опекун (Caretaker)",
+          "Клиент, читая приватные поля"
+        ],
+        "correct": 0,
+        "explanation": "Только создатель имеет полный доступ к своему состоянию."
+      },
+      {
+        "text": "Что делает опекун?",
+        "options": [
+          "Редактирует состояние внутри снимка",
+          "Хранит снимки, не изменяя их содержимое",
+          "Создаёт копии всех классов"
+        ],
+        "correct": 1,
+        "explanation": "Опекун решает, когда сохранять и восстанавливать."
+      },
+      {
+        "text": "Какую задачу решает Memento?",
+        "options": [
+          "Экономию памяти за счёт общих данных",
+          "Подмену интерфейса",
+          "Восстановление прежнего состояния без нарушения инкапсуляции"
+        ],
+        "correct": 2,
+        "explanation": "Это основное назначение паттерна."
       }
     ]
   },
@@ -696,7 +831,7 @@
       "Когда внутренняя структура коллекции должна оставаться скрытой.",
       "Когда нужно поддерживать разные способы обхода данных."
     ],
-    "code": "class MyCollection:\n    def __init__(self, items):\n        self.items = items\n\n    def __iter__(self):\n        return iter(self.items)\n\ncollection = MyCollection(\n    [\"Python\", \"Java\", \"C++\"]\n)\n\nfor item in collection:\n    print(item)",
+    "code": "class ListIterator:  # хранит состояние обхода\n    def __init__(self, items):\n        self.items = items\n        self.position = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.position >= len(self.items):\n            raise StopIteration\n        item = self.items[self.position]\n        self.position += 1\n        return item\n\nclass MyCollection:\n    def __init__(self, items):\n        self.items = items\n\n    def __iter__(self):\n        return ListIterator(self.items)\n\ncollection = MyCollection([\"Python\", \"Java\", \"C++\"])\n\nfor item in collection:\n    print(item)",
     "life": "Книга: читаешь страницы по порядку, не задумываясь о механизме хранения страниц.",
     "questions": [
       {
@@ -788,13 +923,13 @@
     "category": "behavioral",
     "icon": "📐",
     "slogan": "Скелет алгоритма в базовом классе, детали — в подклассах.",
-    "description": "Template Method определяет общий скелет алгоритма в базовом классе и позволяет подклассам переопределять отдельные шаги, не меняя структуру алгоритма в целом. Общая последовательность действий описана один раз, а различающиеся шаги вынесены в методы-хуки.",
+    "description": "Template Method определяет общий скелет алгоритма в базовом классе и позволяет подклассам переопределять отдельные шаги, не меняя структуру алгоритма в целом. Общая последовательность действий описана один раз, а различающиеся шаги переопределяются в подклассах (абстрактные шаги обязательны, шаги с реализацией по умолчанию можно переопределить). Хуки — необязательные шаги с пустым телом.",
     "uses": [
       "Когда несколько классов выполняют похожий алгоритм с небольшими отличиями.",
       "Когда нужно избавиться от дублирования кода в похожих процессах.",
       "Когда порядок шагов фиксирован, а их реализация может меняться."
     ],
-    "code": "from abc import ABC, abstractmethod\n\nclass DataExporter(ABC):\n    def export(self, rows):          # шаблонный метод\n        data = self.prepare(rows)\n        body = self.format(data)\n        return self.header() + body\n\n    def prepare(self, rows):         # общий шаг\n        return [r for r in rows if r]\n\n    def header(self):                # хук со значением по умолчанию\n        return \"\"\n\n    @abstractmethod\n    def format(self, data): ...\n\nclass CsvExporter(DataExporter):\n    def header(self):\n        return \"name\\n\"\n\n    def format(self, data):\n        return \"\\n\".join(data)\n\nclass JsonExporter(DataExporter):\n    def format(self, data):\n        return str(data)\n\nprint(CsvExporter().export([\"Neo\", \"\", \"Trinity\"]))",
+    "code": "from abc import ABC, abstractmethod\n\nclass DataExporter(ABC):\n    def export(self, rows):          # шаблонный метод\n        data = self.prepare(rows)\n        body = self.format(data)\n        return self.header() + body\n\n    def prepare(self, rows):         # общий шаг\n        return [r for r in rows if r]\n\n    def header(self):                # хук: по умолчанию ничего не добавляет\n        return \"\"\n\n    @abstractmethod\n    def format(self, data): ...\n\nclass CsvExporter(DataExporter):\n    def header(self):\n        return \"name\\n\"\n\n    def format(self, data):\n        return \"\\n\".join(data)\n\nclass JsonExporter(DataExporter):\n    def format(self, data):\n        return str(data)\n\nprint(CsvExporter().export([\"Neo\", \"\", \"Trinity\"]))",
     "life": "Рецепт приготовления чая: вскипятить воду, заварить, налить — но заварка и добавки у каждого свои.",
     "questions": [
       {
@@ -814,7 +949,7 @@
           "Глобальная функция",
           "Обработчик исключений",
           "Декоратор",
-          "Необязательный шаг с реализацией по умолчанию, который подкласс может переопределить"
+          "Необязательный шаг с пустым телом, который подкласс может переопределить"
         ],
         "correct": 3,
         "explanation": "Хуки дают точки расширения, не ломая алгоритм."

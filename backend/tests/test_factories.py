@@ -76,7 +76,7 @@ def test_slugify():
 
 def test_seed_data_is_valid(raw_patterns):
     names = [p["name"] for p in raw_patterns]
-    assert len(names) == len(set(names)) == 18
+    assert len(names) == len(set(names)) == 21
     for name in ("Chain of Responsibility", "Template Method", "Mediator"):
         assert name in names
     for data in raw_patterns:
