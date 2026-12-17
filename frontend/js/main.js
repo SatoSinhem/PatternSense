@@ -123,7 +123,8 @@ window.addEventListener("scroll", () => {
 
 // ------------------------------------------------------------------ start
 
-initAuth();
 startParticles(document.getElementById("particles"));
+// The session must be known before the first route: the profile is private.
+await initAuth();
 window.addEventListener("hashchange", route);
 route();

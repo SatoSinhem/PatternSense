@@ -3310,6 +3310,14 @@ body.modal-open{
 .auth-reset:hover{
     color: var(--pink);
 }
+.auth-delete{
+    color: #8a4a63;
+}
+.auth-submit.danger{
+    background: var(--pink);
+    border-color: var(--pink);
+    box-shadow: 0 0 18px #ff2a6d66;
+}
 .cat-grid{
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

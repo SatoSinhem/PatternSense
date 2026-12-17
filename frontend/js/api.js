@@ -38,7 +38,14 @@ export function getClientId() {
     return id;
 }
 
-async function request(path, { method = "GET", body, params } = {}) {
+// New guest identity (after logout, or when the old id now belongs to an account).
+export function rotateClientId() {
+    try {
+        localStorage.setItem(CLIENT_KEY, createClientId());
+    } catch { /* storage disabled */ }
+}
+
+async function request(path, { method = "GET", body, params, retry = true } = {}) {
     const url = new URL(API_BASE + path, window.location.origin);
     Object.entries(params || {}).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== "") {
@@ -54,13 +61,22 @@ async function request(path, { method = "GET", body, params } = {}) {
                 "Content-Type": "application/json",
                 "X-Client-Id": getClientId()
             },
-            body: body ? JSON.stringify(body) : undefined
+            body: body ? JSON.stringify(body) : undefined,
+            credentials: "same-origin" // send the HttpOnly session cookie
         });
     } catch {
         throw new ApiError("Сервер недоступен. Запусти backend (см. README).", 0);
     }
 
     const data = await response.json().catch(() => null);
+
+    // The stored guest id was claimed by an account whose session has ended:
+    // continue as a fresh guest instead of failing every request.
+    if (response.status === 401 && retry && !path.startsWith("/auth")) {
+        rotateClientId();
+        return request(path, { method, body, params, retry: false });
+    }
+
     if (!response.ok) {
         // No JSON "detail" means the answer did not come from the PatternSense API,
         // e.g. the page was opened with another static server.
@@ -73,6 +89,14 @@ async function request(path, { method = "GET", body, params } = {}) {
 
 export const api = {
     health: () => request("/health"),
+
+    me: () => request("/auth/me"),
+    register: (username, password) =>
+        request("/auth/register", { method: "POST", body: { username, password } }),
+    login: (username, password) =>
+        request("/auth/login", { method: "POST", body: { username, password } }),
+    logout: () => request("/auth/logout", { method: "POST" }),
+    deleteAccount: password => request("/auth/me", { method: "DELETE", body: { password } }),
 
     patterns: ({ q, mode, category, status } = {}) =>
         request("/patterns", { params: { q, mode, category, status } }),

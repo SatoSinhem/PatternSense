@@ -337,6 +337,7 @@ print(a is b)  # True</code></pre></div></div>
                 <div class="profile-card-actions">
                     <button class="btn btn-secondary" id="logoutBtn" type="button">ВЫЙТИ</button>
                     <button class="auth-reset" id="resetBtn" type="button">сбросить прогресс</button>
+                    <button class="auth-reset auth-delete" id="deleteAccountBtn" type="button">удалить аккаунт</button>
                 </div>
             </section>
 
@@ -467,7 +468,7 @@ print(a is b)  # True</code></pre></div></div>
                 </div>
 
                 <form id="authForm" novalidate>
-                    <div class="auth-field">
+                    <div class="auth-field" id="usernameField">
                         <label for="authUsername">// USERNAME</label>
                         <input type="text" id="authUsername" name="username"
                                placeholder="operator_01" autocomplete="username"
@@ -493,8 +494,8 @@ print(a is b)  # True</code></pre></div></div>
                     </button>
                 </form>
 
-                <p class="auth-note">
-                    // LOCAL MODE — аккаунты и прогресс хранятся только в этом браузере
+                <p class="auth-note" id="authNote">
+                    // Пароль хранится на сервере только в виде хеша PBKDF2-SHA512 с солью.
                 </p>
             </div>
 

@@ -1,113 +1,118 @@
-// Локальные аккаунты (localStorage). У каждого свой X-Client-Id, поэтому прогресс раздельный.
-import { api, getClientId } from "./api.js";
-const USERS = "patternSenseUsers", SESSION = "patternSenseSession", CLIENT = "patternSenseClientId";
+// ========================================
+// ACCOUNTS
+// Registration and login are handled by the backend (/api/auth/*).
+// The browser keeps only an HttpOnly session cookie that scripts cannot
+// read; passwords are never stored or hashed on the client.
+// ========================================
+
+import { api, ApiError, rotateClientId } from "./api.js";
+
 const $ = id => document.getElementById(id);
-const users = () => { try { return JSON.parse(localStorage.getItem(USERS)) || {}; } catch { return {}; } };
-export const currentUser = () => users()[localStorage.getItem(SESSION)] || null;
-function randomSalt() {
-    const bytes = new Uint8Array(16);
 
-    if (window.crypto && crypto.getRandomValues) {
-        crypto.getRandomValues(bytes);
-    } else {
-        bytes.forEach((_, i) => bytes[i] = Math.floor(Math.random() * 256));
-    }
+let user = null;          // { username, created_at } of the signed-in account
+let mode = "login";       // "login" | "register" | "delete"
 
-    return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
-}
+export const currentUser = () => user;
 
-async function hashPassword(password, salt) {
-    const encoder = new TextEncoder();
+// ------------------------------------------------------------------ modal
 
-    if (window.crypto && crypto.subtle) {
-        const key = await crypto.subtle.importKey(
-            "raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]
-        );
+const MODES = {
+    login: { title: "АВТОРИЗАЦИЯ", submit: "ВОЙТИ →" },
+    register: { title: "РЕГИСТРАЦИЯ", submit: "СОЗДАТЬ АККАУНТ →" },
+    delete: { title: "УДАЛЕНИЕ АККАУНТА", submit: "УДАЛИТЬ НАВСЕГДА" }
+};
 
-        const bits = await crypto.subtle.deriveBits(
-            {
-                name: "PBKDF2",
-                salt: encoder.encode(salt),
-                iterations: 100000,
-                hash: "SHA-256"
-            },
-            key,
-            256
-        );
-
-        return [...new Uint8Array(bits)]
-            .map(b => b.toString(16).padStart(2, "0"))
-            .join("");
-    }
-
-    // fallback for very old / insecure contexts
-    let h = 5381;
-    for (const b of encoder.encode(salt + ":" + password)) {
-        h = ((h << 5) + h + b) >>> 0;
-    }
-    return "f" + h.toString(16);
-}
-
-
-let mode = "login";
 function setMode(next) {
     mode = next;
-    const reg = mode === "register";
-    document.querySelectorAll(".auth-tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
-    $("confirmField").hidden = !reg;
-    $("authSubmit").textContent = reg ? "СОЗДАТЬ АККАУНТ →" : "ВОЙТИ →";
-    $("authTitle").textContent = reg ? "РЕГИСТРАЦИЯ" : "АВТОРИЗАЦИЯ";
+    const isDelete = mode === "delete";
+    document.querySelectorAll(".auth-tab").forEach(tab =>
+        tab.classList.toggle("active", tab.dataset.mode === mode));
+    document.querySelector(".auth-tabs").hidden = isDelete;
+    $("usernameField").hidden = isDelete;
+    $("confirmField").hidden = mode !== "register";
+    $("authPassword").autocomplete = mode === "login" ? "current-password" : (isDelete ? "current-password" : "new-password");
+    $("authSubmit").textContent = MODES[mode].submit;
+    $("authSubmit").classList.toggle("danger", isDelete);
+    $("authTitle").textContent = MODES[mode].title;
+    $("authNote").textContent = isDelete
+        ? "// Аккаунт, прогресс и история тестов будут удалены с сервера без возможности восстановления."
+        : "// Пароль хранится на сервере только в виде хеша PBKDF2-SHA512 с солью. Гостевой прогресс сохранится после регистрации.";
     $("authError").textContent = "";
 }
+
 export function openAuth(next = "login") {
     $("authForm").reset();
     setMode(next);
     $("authOverlay").classList.add("open");
     $("authOverlay").setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
-    setTimeout(() => $("authUsername").focus(), 60);
+    setTimeout(() => (mode === "delete" ? $("authPassword") : $("authUsername")).focus(), 60);
 }
+
 function closeAuth() {
     $("authOverlay").classList.remove("open");
     $("authOverlay").setAttribute("aria-hidden", "true");
     document.body.classList.remove("modal-open");
 }
+
+// Quick checks for instant feedback; the server validates everything again.
+function validate(name, password) {
+    if (mode === "delete") return password ? "" : "ВВЕДИТЕ ПАРОЛЬ ДЛЯ ПОДТВЕРЖДЕНИЯ";
+    if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return "ЛОГИН: 3–20 СИМВОЛОВ (A–Z, 0–9, _ , -)";
+    if (mode === "register") {
+        if (password.length < 8) return "ПАРОЛЬ: МИНИМУМ 8 СИМВОЛОВ";
+        if (password !== $("authConfirm").value) return "ПАРОЛИ НЕ СОВПАДАЮТ";
+    } else if (!password) {
+        return "ВВЕДИТЕ ПАРОЛЬ";
+    }
+    return "";
+}
+
 async function submit(event) {
     event.preventDefault();
-    const name = $("authUsername").value.trim(), password = $("authPassword").value;
-    const id = name.toLowerCase(), all = users(), fail = text => { $("authError").textContent = text; };
-    if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) return fail("ЛОГИН: 3–20 СИМВОЛОВ (A–Z, 0–9, _ , -)");
-    if (password.length < 6) return fail("ПАРОЛЬ: МИНИМУМ 6 СИМВОЛОВ");
-    if (mode === "register") {
-        if (password !== $("authConfirm").value) return fail("ПАРОЛИ НЕ СОВПАДАЮТ");
-        if (Object.hasOwn(all, id)) return fail("ТАКОЙ ОПЕРАТОР УЖЕ СУЩЕСТВУЕТ");
-        // первый аккаунт забирает гостевой прогресс
-        if (Object.keys(all).length) localStorage.removeItem(CLIENT);
-        const salt = randomSalt();
-        all[id] = { name, salt, hash: await hashPassword(password, salt), cid: getClientId(), created: Date.now() };
-        localStorage.setItem(USERS, JSON.stringify(all));
-    } else if (!Object.hasOwn(all, id) || await hashPassword(password, all[id].salt) !== all[id].hash) {
-        return fail("НЕВЕРНЫЙ ЛОГИН ИЛИ ПАРОЛЬ");
+    const name = $("authUsername").value.trim();
+    const password = $("authPassword").value;
+    const problem = validate(name, password);
+    if (problem) {
+        $("authError").textContent = problem;
+        return;
     }
-    localStorage.setItem(CLIENT, all[id].cid);
-    localStorage.setItem(SESSION, id);
-    location.hash = "#/catalog";
-    location.reload();
+
+    $("authSubmit").disabled = true;
+    try {
+        if (mode === "delete") {
+            await api.deleteAccount(password);
+            rotateClientId();
+            location.hash = "";
+        } else {
+            await (mode === "register" ? api.register(name, password) : api.login(name, password));
+            location.hash = "#/catalog";
+        }
+        location.reload();
+    } catch (error) {
+        $("authError").textContent = (error instanceof ApiError ? error.message : "Ошибка запроса").toUpperCase();
+    } finally {
+        $("authSubmit").disabled = false;
+    }
 }
+
+// ---------------------------------------------------------------- profile
+
 export async function renderProfile() {
-    const user = currentUser();
     if (!user) return;
-    $("profileName").textContent = user.name;
-    $("profileAvatar").textContent = user.name[0].toUpperCase();
-    $("profileSince").textContent = "// В СИСТЕМЕ С " + new Date(user.created).toLocaleDateString("ru-RU");
-    const [list, progress] = await Promise.all([api.patterns(), api.progress()]);
-    const items = Array.isArray(list) ? list : list.items;
-    const records = Array.isArray(progress) ? progress : progress.items || progress.records || [];
-    const done = new Set([...items.filter(p => p.progress?.studied), ...records.filter(r => r.studied !== false)]
-        .map(p => p.slug || p.pattern_slug));
-    const groups = [["creational", "ПОРОЖДАЮЩИЕ", "cyan"], ["structural", "СТРУКТУРНЫЕ", "pink"], ["behavioral", "ПОВЕДЕНЧЕСКИЕ", "purple"]];
+    $("profileName").textContent = user.username;
+    $("profileAvatar").textContent = user.username[0].toUpperCase();
+    $("profileSince").textContent = "// В СИСТЕМЕ С " + new Date(user.created_at).toLocaleDateString("ru-RU");
+
+    const [items, progress] = await Promise.all([api.patterns(), api.progress()]);
+    const done = new Set(progress.items.map(record => record.pattern_slug));
+    const groups = [
+        ["creational", "ПОРОЖДАЮЩИЕ", "cyan"],
+        ["structural", "СТРУКТУРНЫЕ", "pink"],
+        ["behavioral", "ПОВЕДЕНЧЕСКИЕ", "purple"]
+    ];
     $("catGrid").innerHTML = groups.map(([key, label, color]) => {
-        const group = items.filter(p => p.category.toLowerCase() === key);
+        const group = items.filter(p => p.category === key);
         const count = group.filter(p => done.has(p.slug)).length;
         return `<div class="cat-card" style="--c: var(--${color})"><div class="cat-label">${label}</div>
             <div class="cat-count">${count}<span> / ${group.length}</span></div>
@@ -121,22 +126,35 @@ export async function renderProfile() {
         return chip;
     }));
 }
-export function initAuth() {
-    const user = currentUser();
-    if (user) {
-        $("authBtn").textContent = "◈ " + user.name;
-        $("authBtn").classList.add("logged");
-        document.querySelectorAll('[data-view="home"] a[href="#/catalog"]').forEach(a => { a.textContent = "ПЕРЕЙТИ В ПРОФИЛЬ →"; });
+
+// ------------------------------------------------------------------- init
+
+export async function initAuth() {
+    try {
+        user = await api.me();
+    } catch {
+        user = null; // backend unavailable: the views show their own errors
     }
-    $("authBtn").addEventListener("click", () => currentUser() ? (location.hash = "#/catalog") : openAuth());
+
+    if (user) {
+        $("authBtn").textContent = "◈ " + user.username;
+        $("authBtn").classList.add("logged");
+        document.querySelectorAll('[data-view="home"] a[href="#/catalog"]').forEach(a => {
+            a.textContent = "ПЕРЕЙТИ В ПРОФИЛЬ →";
+        });
+    }
+
+    $("authBtn").addEventListener("click", () => (user ? (location.hash = "#/catalog") : openAuth()));
     $("authClose").addEventListener("click", closeAuth);
     $("authOverlay").addEventListener("mousedown", e => { if (e.target === $("authOverlay")) closeAuth(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") closeAuth(); });
-    document.querySelectorAll(".auth-tab").forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+    document.querySelectorAll(".auth-tab").forEach(tab => tab.addEventListener("click", () => setMode(tab.dataset.mode)));
     $("authForm").addEventListener("submit", submit);
-    $("logoutBtn").addEventListener("click", () => {
-        localStorage.removeItem(SESSION);
-        localStorage.removeItem(CLIENT);
+
+    $("logoutBtn").addEventListener("click", async () => {
+        await api.logout().catch(() => {});
+        // A new guest id: the next visitor of this browser starts clean.
+        rotateClientId();
         location.hash = "";
         location.reload();
     });
@@ -145,4 +163,5 @@ export function initAuth() {
         await api.resetProgress();
         location.reload();
     });
+    $("deleteAccountBtn").addEventListener("click", () => openAuth("delete"));
 }
