@@ -1,0 +1,611 @@
+[
+  {
+    "slug": "patternsense-quiz-events",
+    "title": "PatternSense: завершение теста",
+    "domain": "Этот проект",
+    "source": "backend/app/events.py, backend/app/services/quiz_service.py",
+    "patterns": [
+      "observer"
+    ],
+    "principles": [
+      "SRP",
+      "OCP",
+      "DIP"
+    ],
+    "context": "После проверки теста нужно обновить лучший результат, отметить освоение паттерна и записать событие в журнал дашборда. Позже могут появиться достижения или уведомления.",
+    "problem": "Если всё это делает QuizService, он зависит от всех подсистем, растёт с каждой новой функцией и требует правки при любом изменении журнала или прогресса.",
+    "solution": "QuizService публикует событие QuizCompleted в EventBus. ProgressListener и ActivityLogListener подписываются на него и работают через свои репозитории. Шина создаётся на каждый запрос, поэтому все изменения попадают в одну транзакцию.",
+    "code": "from collections import defaultdict\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass QuizCompleted:\n    client_id: str\n    pattern: str\n    correct: int\n    total: int\n\n    @property\n    def score(self):\n        return self.correct / self.total\n\n\nclass EventBus:\n    def __init__(self):\n        self._handlers = defaultdict(list)\n\n    def subscribe(self, event_type, handler):\n        self._handlers[event_type].append(handler)\n\n    def publish(self, event):\n        for handler in list(self._handlers[type(event)]):\n            handler(event)\n\n\nclass ProgressListener:\n    def __init__(self, best_scores):\n        self.best_scores = best_scores\n\n    def on_quiz_completed(self, event):\n        key = (event.client_id, event.pattern)\n        self.best_scores[key] = max(self.best_scores.get(key, 0), event.score)\n\n\nclass ActivityLogListener:\n    def __init__(self, journal):\n        self.journal = journal\n\n    def on_quiz_completed(self, event):\n        self.journal.append(f\"Тест «{event.pattern}»: {event.correct}/{event.total}\")\n\n\nclass QuizService:\n    def __init__(self, bus):\n        self.bus = bus\n\n    def submit(self, client_id, pattern, correct, total):\n        event = QuizCompleted(client_id, pattern, correct, total)\n        self.bus.publish(event)\n        return event.score\n\n\nscores, journal = {}, []\nbus = EventBus()\nbus.subscribe(QuizCompleted, ProgressListener(scores).on_quiz_completed)\nbus.subscribe(QuizCompleted, ActivityLogListener(journal).on_quiz_completed)\nQuizService(bus).submit(\"guest-1\", \"observer\", 4, 5)\nprint(scores, journal)",
+    "uml": {
+      "classes": [
+        {
+          "id": "quiz",
+          "name": "QuizService",
+          "kind": "class",
+          "attrs": [
+            "- bus: EventBus"
+          ],
+          "methods": [
+            "+ submit(answers)"
+          ],
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "bus",
+          "name": "EventBus",
+          "kind": "class",
+          "attrs": [
+            "- handlers: dict"
+          ],
+          "methods": [
+            "+ subscribe(type, handler)",
+            "+ publish(event)"
+          ],
+          "col": 1,
+          "row": 0
+        },
+        {
+          "id": "event",
+          "name": "QuizCompleted",
+          "kind": "event",
+          "attrs": [
+            "client_id",
+            "correct, total"
+          ],
+          "methods": [
+            "+ score: float"
+          ],
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "progress",
+          "name": "ProgressListener",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ on_quiz_completed(e)"
+          ],
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "activity",
+          "name": "ActivityLogListener",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ on_quiz_completed(e)"
+          ],
+          "col": 2,
+          "row": 1
+        },
+        {
+          "id": "repo",
+          "name": "ProgressRepository",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ get_or_create()"
+          ],
+          "col": 3,
+          "row": 0
+        },
+        {
+          "id": "arepo",
+          "name": "ActivityRepository",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ add(activity)"
+          ],
+          "col": 3,
+          "row": 1
+        }
+      ],
+      "relations": [
+        {
+          "from": "quiz",
+          "to": "bus",
+          "kind": "association",
+          "label": "publish"
+        },
+        {
+          "from": "quiz",
+          "to": "event",
+          "kind": "dependency",
+          "label": "creates"
+        },
+        {
+          "from": "bus",
+          "to": "progress",
+          "kind": "dependency",
+          "label": "notifies"
+        },
+        {
+          "from": "bus",
+          "to": "activity",
+          "kind": "dependency",
+          "label": "notifies"
+        },
+        {
+          "from": "progress",
+          "to": "repo",
+          "kind": "association"
+        },
+        {
+          "from": "activity",
+          "to": "arepo",
+          "kind": "association"
+        }
+      ]
+    },
+    "takeaways": [
+      "Издатель не знает подписчиков: новую реакцию можно добавить без правки QuizService.",
+      "Каждый слушатель отвечает за одну вещь и тестируется отдельно.",
+      "Минус: порядок реакций не очевиден из кода сервиса — его фиксирует функция build_event_bus."
+    ]
+  },
+  {
+    "slug": "patternsense-accounts",
+    "title": "PatternSense: аккаунты и защита паролей",
+    "domain": "Этот проект",
+    "source": "backend/app/services/account_service.py, backend/app/security.py",
+    "patterns": [
+      "facade",
+      "adapter"
+    ],
+    "principles": [
+      "SRP",
+      "DIP",
+      "OCP"
+    ],
+    "context": "Раньше аккаунты хранились в localStorage браузера: хеш пароля и прогресс мог прочитать любой скрипт на странице, а данные не были защищены сервером.",
+    "problem": "Вход затрагивает репозитории пользователей и сессий, хеширование, ограничение попыток и прогресс гостя. Если эту последовательность писать в каждом обработчике, правила безопасности разъедутся, а библиотека хеширования протечёт в бизнес-логику.",
+    "solution": "AccountFacade даёт роутерам пять методов уровня сценария. Хеширование скрыто за интерфейсом PasswordHasher; Pbkdf2PasswordHasher адаптирует hashlib.pbkdf2_hmac (соль, формат, сравнение за постоянное время). Токен сессии лежит в HttpOnly-cookie, в базе — только его SHA-256.",
+    "code": "import base64\nimport hashlib\nimport hmac\nimport secrets\nfrom abc import ABC, abstractmethod\n\n\nclass PasswordHasher(ABC):\n    @abstractmethod\n    def hash(self, password): ...\n\n    @abstractmethod\n    def verify(self, password, encoded): ...\n\n\nclass Pbkdf2PasswordHasher(PasswordHasher):\n    def __init__(self, iterations=210_000):\n        self.iterations = iterations\n\n    def hash(self, password):\n        salt = secrets.token_bytes(16)\n        digest = hashlib.pbkdf2_hmac(\"sha512\", password.encode(), salt, self.iterations)\n        return \"$\".join([\"pbkdf2_sha512\", str(self.iterations),\n                         base64.b64encode(salt).decode(), base64.b64encode(digest).decode()])\n\n    def verify(self, password, encoded):\n        _, iterations, salt, digest = encoded.split(\"$\")\n        actual = hashlib.pbkdf2_hmac(\"sha512\", password.encode(),\n                                     base64.b64decode(salt), int(iterations))\n        return hmac.compare_digest(actual, base64.b64decode(digest))\n\n\nclass AccountFacade:\n    def __init__(self, hasher: PasswordHasher):\n        self.hasher = hasher\n        self.users, self.sessions = {}, {}\n\n    def register(self, username, password):\n        if username.lower() in self.users:\n            raise ValueError(\"username taken\")\n        self.users[username.lower()] = self.hasher.hash(password)\n        return self._open_session(username)\n\n    def login(self, username, password):\n        stored = self.users.get(username.lower())\n        if stored is None or not self.hasher.verify(password, stored):\n            raise PermissionError(\"Неверное имя пользователя или пароль\")\n        return self._open_session(username)\n\n    def _open_session(self, username):\n        token = secrets.token_urlsafe(32)\n        self.sessions[hashlib.sha256(token.encode()).hexdigest()] = username\n        return token\n\n\naccounts = AccountFacade(Pbkdf2PasswordHasher(iterations=10_000))\naccounts.register(\"neo\", \"matrix-2026\")\nprint(len(accounts.login(\"neo\", \"matrix-2026\")) > 40, list(accounts.users.values())[0][:20])",
+    "uml": {
+      "classes": [
+        {
+          "id": "router",
+          "name": "auth router",
+          "kind": "module",
+          "attrs": [],
+          "methods": [
+            "+ register()",
+            "+ login()",
+            "+ logout()"
+          ],
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "facade",
+          "name": "AccountFacade",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ register()",
+            "+ login()",
+            "+ authenticate()",
+            "+ delete_account()"
+          ],
+          "col": 1,
+          "row": 0
+        },
+        {
+          "id": "users",
+          "name": "UserRepository",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ get_by_username()"
+          ],
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "sessions",
+          "name": "SessionRepository",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ get_active()"
+          ],
+          "col": 3,
+          "row": 0
+        },
+        {
+          "id": "throttle",
+          "name": "LoginThrottle",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ retry_after(key)"
+          ],
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "hasher",
+          "name": "PasswordHasher",
+          "kind": "interface",
+          "attrs": [],
+          "methods": [
+            "+ hash(password)",
+            "+ verify(pw, stored)",
+            "+ needs_rehash()"
+          ],
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "pbkdf2",
+          "name": "Pbkdf2PasswordHasher",
+          "kind": "class",
+          "attrs": [
+            "- iterations"
+          ],
+          "methods": [
+            "+ hash()",
+            "+ verify()"
+          ],
+          "col": 2,
+          "row": 1
+        },
+        {
+          "id": "hashlib",
+          "name": "hashlib",
+          "kind": "library",
+          "attrs": [],
+          "methods": [
+            "pbkdf2_hmac(...)",
+            "hmac.compare_digest"
+          ],
+          "col": 3,
+          "row": 1
+        }
+      ],
+      "relations": [
+        {
+          "from": "router",
+          "to": "facade",
+          "kind": "association",
+          "label": "uses"
+        },
+        {
+          "from": "facade",
+          "to": "users",
+          "kind": "association"
+        },
+        {
+          "from": "facade",
+          "to": "sessions",
+          "kind": "association"
+        },
+        {
+          "from": "facade",
+          "to": "throttle",
+          "kind": "association"
+        },
+        {
+          "from": "facade",
+          "to": "hasher",
+          "kind": "association"
+        },
+        {
+          "from": "pbkdf2",
+          "to": "hasher",
+          "kind": "implements"
+        },
+        {
+          "from": "pbkdf2",
+          "to": "hashlib",
+          "kind": "dependency",
+          "label": "adapts"
+        }
+      ]
+    },
+    "takeaways": [
+      "Facade собирает правила безопасности в одном месте: роутеры остаются тонкими.",
+      "Adapter отделяет приложение от конкретной криптобиблиотеки — смена алгоритма не трогает фасад.",
+      "Хранится минимум персональных данных (имя и хеш), есть удаление аккаунта — это требования Закона РК № 94-V «О персональных данных и их защите»."
+    ]
+  },
+  {
+    "slug": "python-logging",
+    "title": "Анализ реального кода: модуль logging",
+    "domain": "Стандартная библиотека Python",
+    "source": "Python 3, модуль logging (Lib/logging/__init__.py)",
+    "patterns": [
+      "singleton",
+      "chain-of-responsibility",
+      "template-method",
+      "strategy"
+    ],
+    "principles": [
+      "SRP",
+      "OCP"
+    ],
+    "context": "logging — один из самых используемых модулей Python. Его архитектура основана на идеях log4j и хорошо показывает, как несколько паттернов работают вместе в промышленном коде.",
+    "problem": "Нужно, чтобы любой модуль мог получить свой логгер по имени, сообщения передавались вверх по иерархии, способ вывода (файл, сеть, консоль) и формат менялись независимо.",
+    "solution": "getLogger(name) хранит логгеры в реестре и возвращает один объект на имя (Singleton на уровне имени, «multiton»). Запись передаётся от логгера к родителям — цепочка, похожая на Chain of Responsibility (с тем отличием, что обработка не прекращается на первом звене). Handler.handle() — шаблонный метод: фильтрация и блокировка общие, а emit() переопределяют подклассы. Formatter — сменная стратегия форматирования.",
+    "code": "import logging\n\n\nclass JsonFormatter(logging.Formatter):            # Strategy: способ форматирования\n    def format(self, record):\n        return f'{{\"level\": \"{record.levelname}\", \"logger\": \"{record.name}\", \"msg\": \"{record.getMessage()}\"}}'\n\n\nclass ListHandler(logging.Handler):                # Template Method: handle() вызывает emit()\n    def __init__(self):\n        super().__init__()\n        self.records = []\n\n    def emit(self, record):\n        self.records.append(self.format(record))\n\n\nshop = logging.getLogger(\"shop\")\nassert shop is logging.getLogger(\"shop\")           # один объект на имя\npayments = logging.getLogger(\"shop.payments\")      # дочерний логгер\nassert payments.parent is shop\n\nhandler = ListHandler()\nhandler.setFormatter(JsonFormatter())\nshop.addHandler(handler)\nshop.setLevel(logging.INFO)\nshop.propagate = False\n\npayments.warning(\"повтор платежа, попытка %s\", 3)  # запись поднимается к родителю\npayments.debug(\"не попадёт: уровень ниже INFO\")\nprint(handler.records)",
+    "uml": {
+      "classes": [
+        {
+          "id": "manager",
+          "name": "Manager",
+          "kind": "class",
+          "attrs": [
+            "- loggerDict"
+          ],
+          "methods": [
+            "+ getLogger(name)"
+          ],
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "logger",
+          "name": "Logger",
+          "kind": "class",
+          "attrs": [
+            "name, level",
+            "parent: Logger"
+          ],
+          "methods": [
+            "+ warning(msg)",
+            "+ callHandlers(r)"
+          ],
+          "col": 1,
+          "row": 0
+        },
+        {
+          "id": "handler",
+          "name": "Handler",
+          "kind": "abstract",
+          "attrs": [
+            "- formatter"
+          ],
+          "methods": [
+            "+ handle(record)",
+            "# emit(record)"
+          ],
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "formatter",
+          "name": "Formatter",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ format(record)"
+          ],
+          "col": 3,
+          "row": 0
+        },
+        {
+          "id": "file",
+          "name": "FileHandler",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "# emit(record)"
+          ],
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "list",
+          "name": "ListHandler",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "# emit(record)"
+          ],
+          "col": 2,
+          "row": 1
+        },
+        {
+          "id": "json",
+          "name": "JsonFormatter",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ format(record)"
+          ],
+          "col": 3,
+          "row": 1
+        }
+      ],
+      "relations": [
+        {
+          "from": "manager",
+          "to": "logger",
+          "kind": "aggregation",
+          "label": "registry"
+        },
+        {
+          "from": "logger",
+          "to": "handler",
+          "kind": "aggregation",
+          "label": "handlers *"
+        },
+        {
+          "from": "handler",
+          "to": "formatter",
+          "kind": "association"
+        },
+        {
+          "from": "file",
+          "to": "handler",
+          "kind": "inherits"
+        },
+        {
+          "from": "list",
+          "to": "handler",
+          "kind": "inherits"
+        },
+        {
+          "from": "json",
+          "to": "formatter",
+          "kind": "inherits"
+        }
+      ]
+    },
+    "takeaways": [
+      "Паттерны в реальном коде редко встречаются «в чистом виде»: цепочка логгеров не останавливается на первом обработчике, а Singleton действует по имени.",
+      "Разделение Logger / Handler / Formatter — это SRP: что логировать, куда и в каком виде.",
+      "Новый вывод или формат подключается подклассом без изменения модуля (OCP)."
+    ]
+  },
+  {
+    "slug": "payment-gateways",
+    "title": "Интернет-магазин: несколько платёжных провайдеров",
+    "domain": "E-commerce (Казахстан)",
+    "source": null,
+    "patterns": [
+      "adapter",
+      "strategy"
+    ],
+    "principles": [
+      "DIP",
+      "OCP",
+      "ISP"
+    ],
+    "context": "Магазин принимает оплату картой через SDK банка-эквайера и через QR-кошелёк. SDK карт работает в тиынах, а API кошелька — в тенге и в два шага: создать счёт и подтвердить его.",
+    "problem": "Если оформление заказа напрямую вызывает оба API, в нём появляются ветки if/elif, конвертация валют и знание о деталях каждого провайдера. Подключение третьего способа оплаты требует правки ядра магазина.",
+    "solution": "Ядро зависит от узкого интерфейса PaymentGateway.charge(amount_kzt). Для каждого провайдера пишется адаптер, а сам адаптер — взаимозаменяемая стратегия, выбранная по способу оплаты. Номера карт не проходят через ядро и не попадают в логи (требования PCI DSS и Закона РК № 94-V о минимизации персональных данных).",
+    "code": "from abc import ABC, abstractmethod\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass Receipt:\n    provider: str\n    amount_kzt: int\n    reference: str\n\n\n# --- сторонние API (Adaptee): изменить их нельзя\nclass CardAcquiringSdk:\n    def make_payment(self, amount_tiyn: int, currency: str) -> dict:\n        return {\"status\": \"OK\", \"rrn\": f\"RRN-{amount_tiyn}\"}\n\n\nclass QrWalletApi:\n    def create_invoice(self, amount: float) -> str:\n        return f\"INV-{int(amount)}\"\n\n    def confirm(self, invoice_id: str) -> bool:\n        return True\n\n\n# --- интерфейс, который нужен магазину (Target)\nclass PaymentGateway(ABC):\n    @abstractmethod\n    def charge(self, amount_kzt: int) -> Receipt: ...\n\n\nclass CardGatewayAdapter(PaymentGateway):\n    def __init__(self, sdk: CardAcquiringSdk):\n        self.sdk = sdk\n\n    def charge(self, amount_kzt):\n        answer = self.sdk.make_payment(amount_kzt * 100, \"KZT\")   # тенге -> тиыны\n        if answer[\"status\"] != \"OK\":\n            raise RuntimeError(\"card payment declined\")\n        return Receipt(\"card\", amount_kzt, answer[\"rrn\"])\n\n\nclass QrWalletAdapter(PaymentGateway):\n    def __init__(self, api: QrWalletApi):\n        self.api = api\n\n    def charge(self, amount_kzt):\n        invoice = self.api.create_invoice(float(amount_kzt))\n        if not self.api.confirm(invoice):\n            raise RuntimeError(\"wallet payment not confirmed\")\n        return Receipt(\"qr\", amount_kzt, invoice)\n\n\nclass CheckoutService:\n    def __init__(self, gateways: dict[str, PaymentGateway]):\n        self.gateways = gateways\n\n    def pay(self, method: str, amount_kzt: int) -> Receipt:\n        return self.gateways[method].charge(amount_kzt)   # стратегия по способу оплаты\n\n\ncheckout = CheckoutService({\n    \"card\": CardGatewayAdapter(CardAcquiringSdk()),\n    \"qr\": QrWalletAdapter(QrWalletApi()),\n})\nprint(checkout.pay(\"card\", 12_500))\nprint(checkout.pay(\"qr\", 12_500))",
+    "uml": {
+      "classes": [
+        {
+          "id": "checkout",
+          "name": "CheckoutService",
+          "kind": "class",
+          "attrs": [
+            "- gateways: dict"
+          ],
+          "methods": [
+            "+ pay(method, amount)"
+          ],
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "gateway",
+          "name": "PaymentGateway",
+          "kind": "interface",
+          "attrs": [],
+          "methods": [
+            "+ charge(amount_kzt)"
+          ],
+          "col": 1,
+          "row": 0
+        },
+        {
+          "id": "receipt",
+          "name": "Receipt",
+          "kind": "class",
+          "attrs": [
+            "provider",
+            "amount_kzt",
+            "reference"
+          ],
+          "methods": [],
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "card",
+          "name": "CardGatewayAdapter",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ charge(amount_kzt)"
+          ],
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "qr",
+          "name": "QrWalletAdapter",
+          "kind": "class",
+          "attrs": [],
+          "methods": [
+            "+ charge(amount_kzt)"
+          ],
+          "col": 2,
+          "row": 1
+        },
+        {
+          "id": "sdk",
+          "name": "CardAcquiringSdk",
+          "kind": "library",
+          "attrs": [],
+          "methods": [
+            "make_payment(tiyn, cur)"
+          ],
+          "col": 0,
+          "row": 2
+        },
+        {
+          "id": "wallet",
+          "name": "QrWalletApi",
+          "kind": "library",
+          "attrs": [],
+          "methods": [
+            "create_invoice(amount)",
+            "confirm(invoice)"
+          ],
+          "col": 2,
+          "row": 2
+        }
+      ],
+      "relations": [
+        {
+          "from": "checkout",
+          "to": "gateway",
+          "kind": "aggregation",
+          "label": "strategies"
+        },
+        {
+          "from": "gateway",
+          "to": "receipt",
+          "kind": "dependency",
+          "label": "returns"
+        },
+        {
+          "from": "card",
+          "to": "gateway",
+          "kind": "implements"
+        },
+        {
+          "from": "qr",
+          "to": "gateway",
+          "kind": "implements"
+        },
+        {
+          "from": "card",
+          "to": "sdk",
+          "kind": "association",
+          "label": "adapts"
+        },
+        {
+          "from": "qr",
+          "to": "wallet",
+          "kind": "association",
+          "label": "adapts"
+        }
+      ]
+    },
+    "takeaways": [
+      "Adapter прячет различия API (единицы измерения, число шагов, формат ответа).",
+      "Адаптеры с общим интерфейсом — одновременно стратегии: способ оплаты выбирается во время выполнения.",
+      "Новый провайдер — это новый адаптер и одна запись в словаре; CheckoutService не меняется (OCP)."
+    ]
+  }
+]

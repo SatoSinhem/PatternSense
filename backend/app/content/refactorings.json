@@ -1,0 +1,164 @@
+[
+  {
+    "slug": "search-modes-strategy",
+    "title": "Режимы поиска: от if/elif к Strategy",
+    "pattern": "strategy",
+    "principles": [
+      "OCP",
+      "SRP"
+    ],
+    "source": "backend/app/strategies.py",
+    "smell": "Switch statement / Divergent change",
+    "problems": [
+      "Каждый новый режим поиска требует правки одной и той же функции — она растёт и ломается.",
+      "Алгоритмы нельзя протестировать по отдельности: они спрятаны в ветках if/elif.",
+      "Функция отвечает сразу за выбор алгоритма и за все алгоритмы (нарушение SRP)."
+    ],
+    "before": "def search(patterns, query, mode):\n    query = query.lower()\n    if mode == \"name\":\n        return [p for p in patterns if query in p[\"name\"].lower()]\n    elif mode == \"fulltext\":\n        return [p for p in patterns\n                if query in (p[\"name\"] + \" \" + p[\"description\"]).lower()]\n    elif mode == \"fuzzy\":\n        from difflib import SequenceMatcher\n        return [p for p in patterns\n                if SequenceMatcher(None, query, p[\"name\"].lower()).ratio() > 0.6]\n    raise ValueError(mode)\n\n\npatterns = [{\"name\": \"Singleton\", \"description\": \"один экземпляр\"}]\nprint(search(patterns, \"singelton\", \"fuzzy\"))",
+    "after": "from abc import ABC, abstractmethod\nfrom difflib import SequenceMatcher\n\n\nclass SearchStrategy(ABC):\n    @abstractmethod\n    def search(self, patterns, query): ...\n\n\nclass NameSearch(SearchStrategy):\n    def search(self, patterns, query):\n        return [p for p in patterns if query.lower() in p[\"name\"].lower()]\n\n\nclass FuzzySearch(SearchStrategy):\n    def __init__(self, threshold=0.6):\n        self.threshold = threshold\n\n    def search(self, patterns, query):\n        ratio = lambda p: SequenceMatcher(None, query.lower(), p[\"name\"].lower()).ratio()\n        return [p for p in patterns if ratio(p) > self.threshold]\n\n\nSEARCH_STRATEGIES = {\"name\": NameSearch(), \"fuzzy\": FuzzySearch()}\n\n\nclass PatternFinder:\n    def __init__(self, strategy: SearchStrategy):\n        self.strategy = strategy          # алгоритм передаётся снаружи\n\n    def find(self, patterns, query):\n        return self.strategy.search(patterns, query)\n\n\npatterns = [{\"name\": \"Singleton\"}]\nprint(PatternFinder(SEARCH_STRATEGIES[\"fuzzy\"]).find(patterns, \"singelton\"))",
+    "explanation": "Каждый алгоритм вынесен в отдельный класс с общим интерфейсом SearchStrategy. PatternFinder знает только интерфейс, а конкретная стратегия выбирается по ключу из словаря. Именно так устроен поиск в PatternSense (NameSearch, FullTextSearch, FuzzySearch).",
+    "result": "Новый режим поиска — это новый класс и одна строка в SEARCH_STRATEGIES; старый код не меняется (OCP). Каждая стратегия тестируется отдельно."
+  },
+  {
+    "slug": "quiz-side-effects-observer",
+    "title": "Побочные эффекты теста: от «God method» к Observer",
+    "pattern": "observer",
+    "principles": [
+      "SRP",
+      "DIP",
+      "OCP"
+    ],
+    "source": "backend/app/events.py",
+    "smell": "Long method / Shotgun surgery",
+    "problems": [
+      "Метод проверки теста одновременно считает баллы, обновляет прогресс и пишет журнал.",
+      "Сервис тестов напрямую зависит от прогресса и журнала — их нельзя заменить или отключить.",
+      "Чтобы добавить новую реакцию (например, достижение), нужно снова править submit()."
+    ],
+    "before": "class QuizService:\n    def __init__(self, progress, journal):\n        self.progress = progress\n        self.journal = journal\n\n    def submit(self, learner, pattern, correct, total):\n        score = correct / total\n        best = self.progress.get((learner, pattern), 0)\n        self.progress[(learner, pattern)] = max(best, score)      # прогресс\n        self.journal.append(f\"{learner}: {pattern} {score:.0%}\")   # журнал\n        if score >= 0.7:\n            self.journal.append(f\"{learner} освоил {pattern}\")     # достижения\n        return score\n\n\nservice = QuizService({}, [])\nservice.submit(\"neo\", \"observer\", 4, 5)\nprint(service.journal)",
+    "after": "from collections import defaultdict\nfrom dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass QuizCompleted:\n    learner: str\n    pattern: str\n    score: float\n\n\nclass EventBus:\n    def __init__(self):\n        self._handlers = defaultdict(list)\n\n    def subscribe(self, event_type, handler):\n        self._handlers[event_type].append(handler)\n\n    def publish(self, event):\n        for handler in self._handlers[type(event)]:\n            handler(event)\n\n\nclass QuizService:\n    def __init__(self, bus):\n        self.bus = bus                    # знает только шину событий\n\n    def submit(self, learner, pattern, correct, total):\n        score = correct / total\n        self.bus.publish(QuizCompleted(learner, pattern, score))\n        return score\n\n\nprogress, journal = {}, []\nbus = EventBus()\nbus.subscribe(QuizCompleted, lambda e: progress.__setitem__((e.learner, e.pattern), e.score))\nbus.subscribe(QuizCompleted, lambda e: journal.append(f\"{e.learner}: {e.pattern} {e.score:.0%}\"))\nQuizService(bus).submit(\"neo\", \"observer\", 4, 5)\nprint(progress, journal)",
+    "explanation": "QuizService публикует событие QuizCompleted и больше ничего не знает о последствиях. Подписчики (ProgressListener и ActivityLogListener в проекте) реагируют независимо друг от друга.",
+    "result": "Сервис тестов делает одну вещь — проверяет ответы (SRP). Новая реакция подключается подпиской, без правки сервиса (OCP); зависимость идёт на абстракцию «шина событий» (DIP)."
+  },
+  {
+    "slug": "sql-in-services-repository",
+    "title": "SQL в сервисах: выделение Repository",
+    "pattern": null,
+    "principles": [
+      "SRP",
+      "DIP"
+    ],
+    "source": "backend/app/repositories.py",
+    "smell": "Feature envy / Mixed abstraction levels",
+    "problems": [
+      "Бизнес-логика перемешана с SQL: правило «освоен ли паттерн» соседствует с текстом запроса.",
+      "Один и тот же запрос копируется в нескольких сервисах.",
+      "Для теста сервиса нужна настоящая база данных."
+    ],
+    "before": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE progress (learner TEXT, pattern TEXT, score REAL)\")\ndb.execute(\"INSERT INTO progress VALUES ('neo', 'facade', 0.9)\")\n\n\nclass DashboardService:\n    def mastered(self, learner):\n        rows = db.execute(\n            \"SELECT pattern FROM progress WHERE learner = ? AND score >= 0.7\", (learner,)\n        ).fetchall()\n        return [row[0] for row in rows]\n\n\nprint(DashboardService().mastered(\"neo\"))",
+    "after": "import sqlite3\n\n\nclass ProgressRepository:\n    \"\"\"Все запросы к таблице progress живут здесь.\"\"\"\n\n    def __init__(self, connection):\n        self.connection = connection\n\n    def scores_for(self, learner):\n        rows = self.connection.execute(\n            \"SELECT pattern, score FROM progress WHERE learner = ?\", (learner,)\n        )\n        return dict(rows.fetchall())\n\n\nclass InMemoryProgress:\n    \"\"\"Подмена для тестов: тот же интерфейс, без базы.\"\"\"\n\n    def __init__(self, data):\n        self.data = data\n\n    def scores_for(self, learner):\n        return self.data.get(learner, {})\n\n\nclass DashboardService:\n    def __init__(self, progress, threshold=0.7):\n        self.progress = progress          # зависимость от интерфейса\n        self.threshold = threshold\n\n    def mastered(self, learner):\n        scores = self.progress.scores_for(learner)\n        return [p for p, s in scores.items() if s >= self.threshold]\n\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE progress (learner TEXT, pattern TEXT, score REAL)\")\ndb.execute(\"INSERT INTO progress VALUES ('neo', 'facade', 0.9)\")\nprint(DashboardService(ProgressRepository(db)).mastered(\"neo\"))\nprint(DashboardService(InMemoryProgress({\"neo\": {\"proxy\": 1.0}})).mastered(\"neo\"))",
+    "explanation": "Repository (M. Fowler, PoEAA) предоставляет методы уровня предметной области, а сервис получает его через конструктор. В PatternSense общий CRUD вынесен в generic SqlAlchemyRepository[T].",
+    "result": "Сервис содержит только правила предметной области (SRP) и зависит от интерфейса хранилища (DIP); его можно протестировать с фейковым репозиторием."
+  },
+  {
+    "slug": "scattered-config-singleton",
+    "title": "Разбросанная конфигурация: единый Settings (Singleton)",
+    "pattern": "singleton",
+    "principles": [
+      "SRP",
+      "DRY"
+    ],
+    "source": "backend/app/config.py",
+    "smell": "Duplicated code / Magic numbers",
+    "problems": [
+      "os.getenv с одинаковыми ключами и значениями по умолчанию повторяется в разных модулях.",
+      "Порог прохождения теста 0.7 записан в нескольких местах и легко расходится.",
+      "Нельзя одним взглядом увидеть все настройки приложения."
+    ],
+    "before": "import os\n\n\ndef quiz_passed(score):\n    return score >= float(os.getenv(\"PASS_THRESHOLD\", \"0.7\"))\n\n\ndef dashboard_hint(score):\n    # другой модуль — и уже другое значение по умолчанию\n    return \"повторить\" if score < float(os.getenv(\"PASS_THRESHOLD\", \"0.75\")) else \"дальше\"\n\n\nprint(quiz_passed(0.72), dashboard_hint(0.72))   # True, \"повторить\" — противоречие",
+    "after": "import os\nimport threading\n\n\nclass SingletonMeta(type):\n    _instances = {}\n    _lock = threading.Lock()\n\n    def __call__(cls, *args, **kwargs):\n        if cls not in cls._instances:\n            with cls._lock:\n                if cls not in cls._instances:\n                    cls._instances[cls] = super().__call__(*args, **kwargs)\n        return cls._instances[cls]\n\n\nclass Settings(metaclass=SingletonMeta):\n    def __init__(self):\n        self.pass_threshold = float(os.getenv(\"PASS_THRESHOLD\", \"0.7\"))\n\n\ndef quiz_passed(score):\n    return score >= Settings().pass_threshold\n\n\ndef dashboard_hint(score):\n    return \"повторить\" if score < Settings().pass_threshold else \"дальше\"\n\n\nprint(Settings() is Settings(), quiz_passed(0.72), dashboard_hint(0.72))",
+    "explanation": "Все параметры читаются один раз в одном классе. Метакласс с блокировкой гарантирует один экземпляр даже при многопоточном uvicorn. В FastAPI Settings передаётся через Depends(get_settings), поэтому в тестах его легко подменить.",
+    "result": "Одно значение — одно место (DRY); модули не знают, откуда берутся настройки. Осознанный минус Singleton (глобальное состояние) смягчён методом reset() и внедрением через зависимости."
+  },
+  {
+    "slug": "category-switch-factory-method",
+    "title": "Метаданные категорий: от switch к Factory Method и полиморфизму",
+    "pattern": "factory-method",
+    "principles": [
+      "OCP",
+      "SRP"
+    ],
+    "source": "backend/app/factories.py",
+    "smell": "Switch statements / Primitive obsession",
+    "problems": [
+      "Подпись и цвет категории вычисляются if/elif-цепочкой, которую копируют фронтенд и бэкенд.",
+      "Новая категория требует найти и поправить все такие цепочки.",
+      "Категория — просто строка, а не тип со своим поведением."
+    ],
+    "before": "def describe(item):\n    if item[\"category\"] == \"creational\":\n        label, color = \"CREATIONAL\", \"#05d9e8\"\n    elif item[\"category\"] == \"structural\":\n        label, color = \"STRUCTURAL\", \"#ff2a6d\"\n    elif item[\"category\"] == \"behavioral\":\n        label, color = \"BEHAVIORAL\", \"#b026ff\"\n    else:\n        raise ValueError(item[\"category\"])\n    return f\"{item['name']} [{label}] {color}\"\n\n\nprint(describe({\"name\": \"Facade\", \"category\": \"structural\"}))",
+    "after": "from abc import ABC, abstractmethod\n\n\nclass Pattern:\n    LABEL, COLOR = \"PATTERN\", \"#ffffff\"\n\n    def __init__(self, name):\n        self.name = name\n\n    def describe(self):\n        return f\"{self.name} [{self.LABEL}] {self.COLOR}\"\n\n\nclass CreationalPattern(Pattern):\n    LABEL, COLOR = \"CREATIONAL\", \"#05d9e8\"\n\n\nclass StructuralPattern(Pattern):\n    LABEL, COLOR = \"STRUCTURAL\", \"#ff2a6d\"\n\n\nclass PatternCreator(ABC):\n    @abstractmethod\n    def make_pattern(self, name) -> Pattern:      # фабричный метод\n        ...\n\n    def create(self, data):                       # общий алгоритм\n        return self.make_pattern(data[\"name\"].strip())\n\n\nclass CreationalCreator(PatternCreator):\n    def make_pattern(self, name):\n        return CreationalPattern(name)\n\n\nclass StructuralCreator(PatternCreator):\n    def make_pattern(self, name):\n        return StructuralPattern(name)\n\n\nCREATORS = {\"creational\": CreationalCreator(), \"structural\": StructuralCreator()}\nprint(CREATORS[\"structural\"].create({\"name\": \" Facade \"}).describe())",
+    "explanation": "Данные категории стали атрибутами подклассов, а выбор класса — фабричным методом make_pattern. Общая часть (валидация, нормализация, вопросы) живёт в PatternCreator.create, подклассы переопределяют только создание объекта. Фронтенд получает label и color из API и больше не дублирует таблицу.",
+    "result": "Новая категория = один подкласс модели + один создатель; код загрузки не меняется (OCP)."
+  },
+  {
+    "slug": "hashlib-adapter",
+    "title": "Хеширование паролей: прямые вызовы hashlib → Adapter",
+    "pattern": "adapter",
+    "principles": [
+      "DIP",
+      "OCP",
+      "SRP"
+    ],
+    "source": "backend/app/security.py",
+    "smell": "Low-level API leaking into business code",
+    "problems": [
+      "Код регистрации сам генерирует соль, кодирует байты и хранит параметры — это детали библиотеки.",
+      "Сравнение через == уязвимо к атаке по времени.",
+      "Смена алгоритма (например, на Argon2) потребует правки всей логики аккаунтов."
+    ],
+    "before": "import hashlib\nimport os\n\nusers = {}\n\n\ndef register(name, password):\n    # Детали библиотеки в бизнес-коде; 1000 итераций — слишком мало.\n    salt = os.urandom(16)\n    digest = hashlib.pbkdf2_hmac(\"sha512\", password.encode(), salt, 1000)\n    users[name] = (salt, digest)\n\n\ndef login(name, password):\n    salt, digest = users[name]\n    return hashlib.pbkdf2_hmac(\"sha512\", password.encode(), salt, 1000) == digest\n\n\nregister(\"neo\", \"matrix-2026\")\nprint(login(\"neo\", \"matrix-2026\"))",
+    "after": "import base64\nimport hashlib\nimport hmac\nimport secrets\nfrom abc import ABC, abstractmethod\n\n\nclass PasswordHasher(ABC):                     # Target: что нужно приложению\n    @abstractmethod\n    def hash(self, password: str) -> str: ...\n\n    @abstractmethod\n    def verify(self, password: str, encoded: str) -> bool: ...\n\n\nclass Pbkdf2PasswordHasher(PasswordHasher):    # Adapter над hashlib (Adaptee)\n    def __init__(self, iterations=210_000):     # рекомендация OWASP для SHA-512\n        self.iterations = iterations\n\n    def hash(self, password):\n        salt = secrets.token_bytes(16)\n        digest = hashlib.pbkdf2_hmac(\"sha512\", password.encode(), salt, self.iterations)\n        b64 = lambda b: base64.b64encode(b).decode()\n        return f\"pbkdf2_sha512${self.iterations}${b64(salt)}${b64(digest)}\"\n\n    def verify(self, password, encoded):\n        _, iterations, salt, digest = encoded.split(\"$\")\n        actual = hashlib.pbkdf2_hmac(\n            \"sha512\", password.encode(), base64.b64decode(salt), int(iterations))\n        return hmac.compare_digest(actual, base64.b64decode(digest))\n\n\nclass Accounts:\n    def __init__(self, hasher: PasswordHasher):\n        self.hasher, self.users = hasher, {}\n\n    def register(self, name, password):\n        self.users[name] = self.hasher.hash(password)\n\n    def login(self, name, password):\n        return self.hasher.verify(password, self.users[name])\n\n\naccounts = Accounts(Pbkdf2PasswordHasher())\naccounts.register(\"neo\", \"matrix-2026\")\nprint(accounts.login(\"neo\", \"matrix-2026\"), accounts.login(\"neo\", \"wrong\"))",
+    "explanation": "Adapter приводит низкоуровневую функцию hashlib.pbkdf2_hmac к простому интерфейсу PasswordHasher: соль, формат хранения, число итераций и сравнение за постоянное время спрятаны внутри.",
+    "result": "Логика аккаунтов зависит от абстракции (DIP). Новый алгоритм — новый адаптер без правки AccountFacade (OCP). Параметры хранятся вместе с хешем, поэтому их можно усилить позже."
+  },
+  {
+    "slug": "auth-router-facade",
+    "title": "Логин в контроллере: выделение Facade",
+    "pattern": "facade",
+    "principles": [
+      "SRP",
+      "DIP"
+    ],
+    "source": "backend/app/services/account_service.py",
+    "smell": "Fat controller",
+    "problems": [
+      "Обработчик HTTP сам ищет пользователя, проверяет пароль, считает попытки и создаёт сессию.",
+      "Порядок шагов безопасности легко нарушить при копировании в другой обработчик.",
+      "Логику входа нельзя протестировать без HTTP-запросов."
+    ],
+    "before": "import hashlib\nimport secrets\n\n# Плохо: быстрый хеш без соли и проверка прямо в контроллере.\nUSERS = {\"neo\": hashlib.sha256(b\"matrix-2026\").hexdigest()}\nSESSIONS, FAILURES = {}, {}\n\n\ndef login_endpoint(request):\n    name, password = request[\"username\"], request[\"password\"]\n    if FAILURES.get(name, 0) >= 5:\n        return 429, \"too many attempts\"\n    if USERS.get(name) != hashlib.sha256(password.encode()).hexdigest():\n        FAILURES[name] = FAILURES.get(name, 0) + 1\n        return 401, \"user not found\" if name not in USERS else \"wrong password\"\n    token = secrets.token_urlsafe(32)\n    SESSIONS[token] = name\n    return 200, token\n\n\nprint(login_endpoint({\"username\": \"trinity\", \"password\": \"x\"}))",
+    "after": "import secrets\n\n\nclass TooManyAttempts(Exception): ...\nclass InvalidCredentials(Exception): ...\n\n\nclass AccountFacade:\n    \"\"\"Единая точка входа в подсистему аккаунтов.\"\"\"\n\n    def __init__(self, users, hasher, throttle, sessions):\n        self.users, self.hasher = users, hasher\n        self.throttle, self.sessions = throttle, sessions\n\n    def login(self, name, password):\n        if self.throttle.get(name, 0) >= 5:\n            raise TooManyAttempts()\n        stored = self.users.get(name)\n        if stored is None or not self.hasher(password, stored):\n            self.throttle[name] = self.throttle.get(name, 0) + 1\n            raise InvalidCredentials()            # одно сообщение для всех случаев\n        token = secrets.token_urlsafe(32)\n        self.sessions[token] = name\n        return token\n\n\ndef login_endpoint(request, accounts: AccountFacade):\n    try:\n        return 200, accounts.login(request[\"username\"], request[\"password\"])\n    except TooManyAttempts:\n        return 429, \"too many attempts\"\n    except InvalidCredentials:\n        return 401, \"invalid username or password\"\n\n\n# Заглушка хешера для примера; в проекте здесь Pbkdf2PasswordHasher.verify.\naccounts = AccountFacade({\"neo\": \"matrix-2026\"}, lambda p, s: p == s, {}, {})\nprint(login_endpoint({\"username\": \"trinity\", \"password\": \"x\"}, accounts))\nprint(login_endpoint({\"username\": \"neo\", \"password\": \"matrix-2026\"}, accounts)[0])",
+    "explanation": "Facade объединяет репозитории, хешер, ограничитель попыток и сессии за методами уровня сценария: register, login, logout, delete_account. Контроллер только переводит HTTP в вызов фасада. Заодно исчезла утечка информации: ответ больше не говорит, существует ли пользователь.",
+    "result": "Правила безопасности собраны в одном классе (SRP), роутеры стали тонкими, логика входа тестируется без HTTP."
+  },
+  {
+    "slug": "readonly-repository-lsp-isp",
+    "title": "Наследник, который «не умеет»: LSP и ISP",
+    "pattern": null,
+    "principles": [
+      "LSP",
+      "ISP"
+    ],
+    "source": null,
+    "smell": "Refused bequest",
+    "problems": [
+      "Подкласс ReadOnlyCatalog наследует метод save и бросает исключение — он не может заменить родителя.",
+      "Клиенты, которым нужно только чтение, зависят от методов записи.",
+      "Ошибка проявляется только во время выполнения, а не при проектировании."
+    ],
+    "before": "class Repository:\n    def __init__(self):\n        self.items = {}\n\n    def get(self, key):\n        return self.items.get(key)\n\n    def save(self, key, value):\n        self.items[key] = value\n\n\nclass ReadOnlyCatalog(Repository):\n    def save(self, key, value):\n        raise NotImplementedError(\"catalog is read-only\")   # нарушение LSP\n\n\ndef import_data(repo: Repository):\n    repo.save(\"singleton\", \"...\")    # работает для Repository, падает для наследника\n\n\ntry:\n    import_data(ReadOnlyCatalog())\nexcept NotImplementedError as error:\n    print(\"LSP violated:\", error)",
+    "after": "from typing import Protocol\n\n\nclass Readable(Protocol):\n    def get(self, key): ...\n\n\nclass Writable(Protocol):\n    def save(self, key, value): ...\n\n\nclass Catalog:                       # только чтение — и никаких «пустых» методов\n    def __init__(self, items):\n        self._items = dict(items)\n\n    def get(self, key):\n        return self._items.get(key)\n\n\nclass Storage(Catalog):              # чтение + запись: расширяет, а не ограничивает\n    def save(self, key, value):\n        self._items[key] = value\n\n\ndef show(repo: Readable, key):\n    return repo.get(key)\n\n\ndef import_data(repo: Writable):\n    repo.save(\"singleton\", \"one instance\")\n\n\nstorage = Storage({})\nimport_data(storage)\nprint(show(storage, \"singleton\"), show(Catalog({\"facade\": \"simple API\"}), \"facade\"))",
+    "explanation": "Интерфейс разделён на узкие роли Readable и Writable (ISP). Класс только для чтения больше не наследует метод, который не может выполнить, а наследник Storage лишь добавляет поведение — поэтому его можно подставить везде, где ждут Catalog (LSP).",
+    "result": "Ошибка «вызвали save у каталога» становится невозможной на уровне типов; клиенты зависят только от нужных им операций."
+  }
+]

@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import get_settings
 from .database import SessionLocal, create_schema
 from .exceptions import AppError, TooManyRequestsError
-from .routers import architecture, auth, patterns, progress, quiz
+from .routers import architecture, auth, learn, patterns, progress, quiz
 from .seed.loader import sync_catalogue
 
 logger = logging.getLogger("patternsense")
@@ -83,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(quiz.router)
     app.include_router(progress.router)
     app.include_router(architecture.router)
+    app.include_router(learn.router)
 
     @app.get("/api/health", tags=["system"], summary="Health check")
     def health():

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Category(str, Enum):
@@ -252,3 +252,106 @@ class UserOut(ORMModel):
 
     username: str
     created_at: datetime
+
+
+# ------------------------------------------------------------ learning content
+
+Principle = Literal["SRP", "OCP", "LSP", "ISP", "DIP", "DRY"]
+SlugStr = Annotated[str, Field(pattern=r"^[a-z0-9-]+$", max_length=60)]
+
+
+class ComparisonCriterion(BaseModel):
+    name: str
+    values: list[str]
+
+
+class Scenario(BaseModel):
+    situation: str
+    choice: str
+    why: str
+
+
+class Comparison(BaseModel):
+    slug: SlugStr
+    title: str
+    patterns: list[str] = Field(min_length=2)
+    question: str
+    criteria: list[ComparisonCriterion] = Field(min_length=1)
+    scenarios: list[Scenario] = Field(min_length=1)
+    verdict: str
+
+    @model_validator(mode="after")
+    def check_table(self) -> Comparison:
+        for criterion in self.criteria:
+            if len(criterion.values) != len(self.patterns):
+                raise ValueError(f"{self.slug}: criterion {criterion.name!r} needs one value per pattern")
+        for scenario in self.scenarios:
+            if scenario.choice not in self.patterns:
+                raise ValueError(f"{self.slug}: scenario choice {scenario.choice!r} is not compared")
+        return self
+
+
+class Refactoring(BaseModel):
+    slug: SlugStr
+    title: str
+    pattern: str | None = None
+    principles: list[Principle] = Field(min_length=1)
+    source: str | None = None
+    smell: str
+    problems: list[str] = Field(min_length=1)
+    before: str
+    after: str
+    explanation: str
+    result: str
+
+
+class UmlClass(BaseModel):
+    id: str
+    name: str
+    kind: Literal["class", "abstract", "interface", "event", "module", "library"] = "class"
+    attrs: list[str] = []
+    methods: list[str] = []
+    col: int = Field(ge=0, le=3)
+    row: int = Field(ge=0, le=4)
+
+
+class UmlRelation(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    source: str = Field(alias="from")
+    target: str = Field(alias="to")
+    kind: Literal["inherits", "implements", "association", "dependency", "aggregation", "composition"]
+    label: str = ""
+
+
+class UmlDiagram(BaseModel):
+    classes: list[UmlClass] = Field(min_length=1)
+    relations: list[UmlRelation] = []
+
+    @model_validator(mode="after")
+    def check_references(self) -> UmlDiagram:
+        ids = [item.id for item in self.classes]
+        if len(ids) != len(set(ids)):
+            raise ValueError("UML class ids must be unique")
+        cells = [(item.col, item.row) for item in self.classes]
+        if len(cells) != len(set(cells)):
+            raise ValueError("two UML classes share one grid cell")
+        for relation in self.relations:
+            if relation.source not in ids or relation.target not in ids:
+                raise ValueError(f"UML relation {relation.source}->{relation.target} uses an unknown class")
+        return self
+
+
+class Case(BaseModel):
+    slug: SlugStr
+    title: str
+    domain: str
+    source: str | None = None
+    patterns: list[str] = Field(min_length=1)
+    principles: list[Principle] = []
+    context: str
+    problem: str
+    solution: str
+    code: str
+    uml: UmlDiagram
+    takeaways: list[str] = []
