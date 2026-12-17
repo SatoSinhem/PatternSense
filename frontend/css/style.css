@@ -3973,3 +3973,13 @@ svg.uml {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.feature-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.feature-link h3::after {
+    content: " →";
+    color: var(--pink);
+}
