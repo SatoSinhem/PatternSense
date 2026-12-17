@@ -153,7 +153,7 @@ function renderAnalysis(analysis) {
     return `
         ${block("// ПРЕИМУЩЕСТВА", analysis.pros)}
         ${block("// НЕДОСТАТКИ", analysis.cons)}
-        ${block("// АЛЬТЕРНАТИВЫ", analysis.alternatives)}
+        ${analysis.alternatives ? `<h4>// АЛЬТЕРНАТИВЫ</h4><p>${escapeHtml(analysis.alternatives)}</p>` : ""}
         ${related ? `<h4>// СВЯЗАННЫЕ ПАТТЕРНЫ</h4><p class="related-list">${related}</p>` : ""}
     `;
 }
