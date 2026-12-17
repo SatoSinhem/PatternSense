@@ -116,5 +116,9 @@ export const api = {
     resetProgress: () => request("/progress", { method: "DELETE" }),
 
     dashboard: () => request("/dashboard"),
-    architecture: () => request("/architecture")
+    architecture: () => request("/architecture"),
+
+    comparisons: () => request("/learn/comparisons"),
+    refactorings: () => request("/learn/refactorings"),
+    cases: () => request("/learn/cases")
 };

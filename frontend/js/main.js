@@ -5,16 +5,22 @@
 import { currentUser, initAuth, openAuth, renderProfile } from "./auth.js";
 import { startParticles } from "./particles.js";
 import { initArchitecture } from "./views/architecture.js";
+import { initCases } from "./views/cases.js";
 import { initCatalog, openPattern, randomPattern } from "./views/catalog.js";
+import { initCompare } from "./views/compare.js";
 import { initDashboard } from "./views/dashboard.js";
 import { initQuiz } from "./views/quiz.js";
+import { initRefactoring } from "./views/refactoring.js";
 
 const TITLES = {
     home: "PatternSense // Design Patterns",
     catalog: "PatternSense // Design Patterns Database",
     quiz: "Тесты // PatternSense",
     dashboard: "Dashboard // PatternSense",
-    architecture: "Architecture // PatternSense"
+    architecture: "Architecture // PatternSense",
+    compare: "Сравнение паттернов // PatternSense",
+    refactoring: "Refactoring Lab // PatternSense",
+    cases: "Практические кейсы // PatternSense"
 };
 
 // "#/quiz/singleton" -> { view: "quiz", param: "singleton" }
@@ -68,6 +74,18 @@ async function route() {
         case "architecture":
             showView("architecture");
             initArchitecture();
+            break;
+        case "compare":
+            showView("compare");
+            initCompare(param);
+            break;
+        case "refactoring":
+            showView("refactoring");
+            initRefactoring(param);
+            break;
+        case "cases":
+            showView("cases");
+            initCases(param);
             break;
         case "pattern":
             showView("catalog");
