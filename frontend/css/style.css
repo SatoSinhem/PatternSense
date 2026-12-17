@@ -752,6 +752,27 @@ header {
     margin-top: 8px;
 }
 
+.related-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.related-link {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--card-color, var(--cyan));
+    border: 1px solid currentColor;
+    padding: 2px 8px;
+    text-decoration: none;
+}
+
+.related-link:hover,
+.related-link:focus-visible {
+    background: var(--card-color, var(--cyan));
+    color: var(--bg, #0a0a1a);
+}
+
 .no-results {
     grid-column: 1 / -1;
     text-align: center;

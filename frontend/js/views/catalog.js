@@ -139,6 +139,22 @@ function renderDetails(detail) {
         <pre><code>${highlightPython(detail.code)}</code></pre>
         <h4>// REAL WORLD EXAMPLE</h4>
         <p class="real-example">${escapeHtml(detail.life)}</p>
+        ${renderAnalysis(detail.analysis)}
+    `;
+}
+
+function renderAnalysis(analysis) {
+    if (!analysis) return "";
+    const list = items => `<ul>${items.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    const block = (title, items) => (items && items.length ? `<h4>${title}</h4>${list(items)}` : "");
+    const related = (analysis.related || [])
+        .map(slug => `<a class="related-link" href="#/pattern/${encodeURIComponent(slug)}">${escapeHtml(slug)}</a>`)
+        .join(" ");
+    return `
+        ${block("// ПРЕИМУЩЕСТВА", analysis.pros)}
+        ${block("// НЕДОСТАТКИ", analysis.cons)}
+        ${block("// АЛЬТЕРНАТИВЫ", analysis.alternatives)}
+        ${related ? `<h4>// СВЯЗАННЫЕ ПАТТЕРНЫ</h4><p class="related-list">${related}</p>` : ""}
     `;
 }
 
