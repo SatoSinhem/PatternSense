@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from ..dependencies import ClientId, get_dashboard_service, get_progress_service
+from ..dependencies import Learner, get_dashboard_service, get_progress_service
 from ..schemas import DashboardOut, ErrorOut, ProgressOut
 from ..services.dashboard_service import DashboardService
 from ..services.progress_service import ProgressService
@@ -16,7 +16,7 @@ Dashboard = Annotated[DashboardService, Depends(get_dashboard_service)]
 
 
 @router.get("/progress", response_model=ProgressOut, summary="Learner progress")
-def get_progress(client_id: ClientId, service: Progress):
+def get_progress(client_id: Learner, service: Progress):
     return service.get(client_id)
 
 
@@ -26,15 +26,15 @@ def get_progress(client_id: ClientId, service: Progress):
     responses={404: {"model": ErrorOut}},
     summary="Mark a pattern as studied (idempotent)",
 )
-def mark_studied(slug: str, client_id: ClientId, service: Progress):
+def mark_studied(slug: str, client_id: Learner, service: Progress):
     return service.mark_studied(client_id, slug)
 
 
 @router.delete("/progress", response_model=ProgressOut, summary="Reset progress and quiz history")
-def reset_progress(client_id: ClientId, service: Progress):
+def reset_progress(client_id: Learner, service: Progress):
     return service.reset(client_id)
 
 
 @router.get("/dashboard", response_model=DashboardOut, summary="Statistics for the dashboard")
-def get_dashboard(client_id: ClientId, service: Dashboard):
+def get_dashboard(client_id: Learner, service: Dashboard):
     return service.build(client_id)

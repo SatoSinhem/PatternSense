@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from ..config import get_settings
-from ..dependencies import ClientId, get_quiz_service
+from ..dependencies import Learner, get_quiz_service
 from ..schemas import Category, ErrorOut, QuizOut, QuizResultOut, QuizSubmitIn
 from ..services.quiz_service import QuizService
 
@@ -37,5 +37,5 @@ def generate_quiz(
     responses={400: {"model": ErrorOut}, 404: {"model": ErrorOut}},
     summary="Submit answers, get the graded result",
 )
-def submit_quiz(payload: QuizSubmitIn, client_id: ClientId, service: Service):
+def submit_quiz(payload: QuizSubmitIn, client_id: Learner, service: Service):
     return service.submit(client_id, payload.pattern_slug, payload.answers)

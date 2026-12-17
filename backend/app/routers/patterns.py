@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from ..dependencies import OptionalClientId, get_pattern_service
+from ..dependencies import OptionalLearner, get_pattern_service
 from ..exceptions import BadRequestError
 from ..schemas import (
     Category,
@@ -25,7 +25,7 @@ Service = Annotated[PatternService, Depends(get_pattern_service)]
 @router.get("", response_model=list[PatternSummary], summary="List, search and filter patterns")
 def list_patterns(
     service: Service,
-    client_id: OptionalClientId = None,
+    client_id: OptionalLearner,
     q: Annotated[str, Query(max_length=60, description="Search text")] = "",
     mode: Annotated[SearchMode, Query(description="Search strategy")] = SearchMode.fulltext,
     category: Category | None = None,

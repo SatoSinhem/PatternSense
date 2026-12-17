@@ -226,3 +226,29 @@ class ArchitectureEntry(BaseModel):
 
 class ErrorOut(BaseModel):
     detail: str
+
+
+# ------------------------------------------------------------------ accounts
+
+
+class CredentialsIn(BaseModel):
+    """Login form. Detailed rules are checked by ``AccountFacade``."""
+
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def strip_username(cls, value: str) -> str:
+        return value.strip()
+
+
+class PasswordConfirmIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UserOut(ORMModel):
+    """Public view of an account: no password hash, no internal ids."""
+
+    username: str
+    created_at: datetime

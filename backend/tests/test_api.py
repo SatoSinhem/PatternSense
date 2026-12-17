@@ -134,7 +134,7 @@ def test_submit_validation(client, headers):
     assert submit({"answers": [{"question_id": 99999, "selected": 0}]}).status_code == 400
     assert submit({"answers": [{"question_id": 1, "selected": 7}]}).status_code == 400
     assert submit({"pattern_slug": "nope", "answers": [{"question_id": 1, "selected": 0}]}).status_code == 404
-    assert submit({"answers": [{"question_id": 1, "selected": 0}]}, {}).status_code == 422
+    assert submit({"answers": [{"question_id": 1, "selected": 0}]}, {}).status_code == 401  # no identity
     assert submit({"answers": [{"question_id": 1, "selected": 0}]}, {"X-Client-Id": "abc"}).status_code == 422
 
 

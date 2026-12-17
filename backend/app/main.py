@@ -21,8 +21,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import SessionLocal, create_schema
-from .exceptions import AppError
-from .routers import architecture, patterns, progress, quiz
+from .exceptions import AppError, TooManyRequestsError
+from .routers import architecture, auth, patterns, progress, quiz
 from .seed.loader import sync_catalogue
 
 logger = logging.getLogger("patternsense")
@@ -58,7 +58,8 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AppError)
     async def handle_app_error(_request: Request, exc: AppError):
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+        headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, TooManyRequestsError) else None
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message}, headers=headers)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(_request: Request, exc: RequestValidationError):
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
         logger.exception("Unhandled error", exc_info=exc)
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
+    app.include_router(auth.router)
     app.include_router(patterns.router)
     app.include_router(quiz.router)
     app.include_router(progress.router)

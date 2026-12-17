@@ -14,6 +14,8 @@ import uuid
 
 _TMP_DIR = tempfile.mkdtemp(prefix="patternsense-tests-")
 os.environ["PATTERNSENSE_DB_URL"] = f"sqlite:///{_TMP_DIR}/test.db"
+# Real deployments use the OWASP iteration count; tests only need speed.
+os.environ["PATTERNSENSE_PASSWORD_ITERATIONS"] = "1000"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -32,6 +34,17 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
     shutil.rmtree(_TMP_DIR, ignore_errors=True)
+
+
+@pytest.fixture
+def browser(client):
+    """A separate client with its own cookie jar (one "browser" per test)."""
+    from app import dependencies
+
+    if dependencies._login_throttle is not None:
+        dependencies._login_throttle.reset()
+    with TestClient(app) as fresh:
+        yield fresh
 
 
 @pytest.fixture
