@@ -20,21 +20,23 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
-from .database import Base, SessionLocal, engine
+from .database import SessionLocal, create_schema
 from .exceptions import AppError
 from .routers import architecture, patterns, progress, quiz
-from .seed.loader import seed_if_empty
+from .seed.loader import sync_catalogue
 
 logger = logging.getLogger("patternsense")
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(engine)
+    added_columns = create_schema()
+    if added_columns:
+        logger.info("Added database columns: %s", ", ".join(added_columns))
     with SessionLocal() as session:
-        created = seed_if_empty(session)
-    if created:
-        logger.info("Database seeded with %s patterns", created)
+        report = sync_catalogue(session)
+    if report.created or report.updated:
+        logger.info("Catalogue synchronised: %s created, %s updated", report.created, report.updated)
     yield
 
 
