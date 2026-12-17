@@ -58,6 +58,18 @@ def session() -> Session:
     engine.dispose()
 
 
+CATALOGUE = load_raw_patterns()
+TOTAL = len(CATALOGUE)
+BY_CATEGORY = {
+    category: sum(p["category"] == category for p in CATALOGUE)
+    for category in ("creational", "structural", "behavioral")
+}
+QUESTIONS_BY_CATEGORY = {
+    category: sum(len(p["questions"]) for p in CATALOGUE if p["category"] == category)
+    for category in BY_CATEGORY
+}
+
+
 @pytest.fixture(scope="session")
 def raw_patterns() -> list[dict]:
     return load_raw_patterns()

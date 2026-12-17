@@ -9,6 +9,7 @@ from app.strategies import (
     PatternFinder,
     StatusFilter,
 )
+from tests.conftest import BY_CATEGORY, TOTAL
 
 
 @pytest.fixture
@@ -53,7 +54,7 @@ def test_fuzzy_search_rejects_unrelated_text(patterns):
 
 def test_category_filter(patterns):
     result = CategoryFilter("structural").apply(patterns)
-    assert len(result) == 7
+    assert len(result) == BY_CATEGORY["structural"]
     assert {p.category for p in result} == {"structural"}
 
 
@@ -66,7 +67,7 @@ def test_status_filter(patterns):
     assert names(StatusFilter("mastered", status["studied"], status["mastered"]).apply(patterns)) == [
         "Factory Method"
     ]
-    assert len(StatusFilter("new", status["studied"], status["mastered"]).apply(patterns)) == 19
+    assert len(StatusFilter("new", status["studied"], status["mastered"]).apply(patterns)) == TOTAL - 2
 
 
 def test_finder_combines_filters_and_search(patterns):
@@ -76,7 +77,7 @@ def test_finder_combines_filters_and_search(patterns):
 
 def test_finder_without_query_returns_filtered_list(patterns):
     finder = PatternFinder(search=NameSearch(), filters=[CategoryFilter("creational")])
-    assert len(finder.find(patterns, "   ")) == 5
+    assert len(finder.find(patterns, "   ")) == BY_CATEGORY["creational"]
 
 
 def test_strategies_are_interchangeable(patterns):

@@ -1,12 +1,13 @@
 from app.models import CreationalPattern
 from app.repositories import PatternRepository, ProgressRepository, QuestionRepository
+from tests.conftest import BY_CATEGORY, QUESTIONS_BY_CATEGORY, TOTAL
 
 CLIENT = "00000000-0000-4000-8000-000000000001"
 
 
 def test_list_all_keeps_catalogue_order(session):
     patterns = PatternRepository(session).list_all()
-    assert len(patterns) == 21
+    assert len(patterns) == TOTAL
     assert patterns[0].name == "Singleton"
     assert [p.position for p in patterns] == sorted(p.position for p in patterns)
 
@@ -18,11 +19,7 @@ def test_get_by_slug_returns_category_subclass(session):
 
 
 def test_count_by_category(session):
-    assert PatternRepository(session).count_by_category() == {
-        "creational": 5,
-        "structural": 7,
-        "behavioral": 9,
-    }
+    assert PatternRepository(session).count_by_category() == BY_CATEGORY
 
 
 def test_get_or_create_is_idempotent(session):
@@ -45,7 +42,7 @@ def test_pick_random_respects_filters(session):
     assert {q.pattern_id for q in questions} == {pattern.id}
 
     structural = QuestionRepository(session).pick_random(limit=50, category="structural")
-    assert len(structural) == 21
+    assert len(structural) == QUESTIONS_BY_CATEGORY["structural"]
     assert {q.pattern.category for q in structural} == {"structural"}
 
 

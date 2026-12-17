@@ -1,3 +1,6 @@
+from tests.conftest import BY_CATEGORY, TOTAL
+
+
 def test_health(client):
     assert client.get("/api/health").json()["status"] == "ok"
 
@@ -19,7 +22,7 @@ def test_frontend_is_served(client):
 
 def test_list_patterns(client):
     patterns = client.get("/api/patterns").json()
-    assert len(patterns) == 21
+    assert len(patterns) == TOTAL
     assert {"slug", "name", "category", "color", "icon"} <= patterns[0].keys()
 
 
@@ -36,7 +39,7 @@ def test_search_modes(client):
 
 def test_category_filter(client):
     patterns = client.get("/api/patterns", params={"category": "behavioral"}).json()
-    assert len(patterns) == 9
+    assert len(patterns) == BY_CATEGORY["behavioral"]
     assert {p["category"] for p in patterns} == {"behavioral"}
 
 
@@ -67,7 +70,7 @@ def test_unknown_pattern_returns_404(client):
 
 def test_categories(client):
     categories = {c["key"]: c for c in client.get("/api/patterns/categories").json()}
-    assert categories["creational"]["total"] == 5
+    assert categories["creational"]["total"] == BY_CATEGORY["creational"]
     assert categories["behavioral"]["color"] == "#b026ff"
 
 
@@ -170,7 +173,7 @@ def test_status_filter(client, headers):
     studied = client.get("/api/patterns", params={"status": "studied"}, headers=headers).json()
     assert [p["slug"] for p in studied] == ["adapter"]
     new = client.get("/api/patterns", params={"status": "new"}, headers=headers).json()
-    assert len(new) == 20
+    assert len(new) == TOTAL - 1
 
 
 def test_quiz_updates_progress_and_dashboard(client, headers, correct_answers):
@@ -236,3 +239,9 @@ def test_architecture_returns_real_source(client):
     singleton = entries["singleton"]["snippets"][0]
     assert singleton["file"] == "backend/app/config.py"
     assert "class SingletonMeta" in singleton["code"]
+
+
+def test_pattern_detail_includes_analysis(client):
+    analysis = client.get("/api/patterns/visitor").json()["analysis"]
+    assert analysis["pros"] and analysis["cons"] and analysis["alternatives"]
+    assert "composite" in analysis["related"]
