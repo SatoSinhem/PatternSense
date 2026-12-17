@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import random
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Generic, TypeVar
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .database import Base
-from .models import Activity, Pattern, Progress, Question, QuizResult
+from .models import Activity, AuthSession, Pattern, Progress, Question, QuizResult, User
 
 ModelT = TypeVar("ModelT", bound=Base)
 
@@ -139,3 +140,35 @@ class ActivityRepository(SqlAlchemyRepository[Activity]):
 
     def delete_for_client(self, client_id: str) -> None:
         self.session.execute(delete(Activity).where(Activity.client_id == client_id))
+
+
+class UserRepository(SqlAlchemyRepository[User]):
+    model = User
+
+    def get_by_username(self, username: str) -> User | None:
+        # Usernames are unique case-insensitively ("Alice" == "alice").
+        return self.session.scalar(select(User).where(func.lower(User.username) == username.lower()))
+
+    def get_by_learner_id(self, learner_id: str) -> User | None:
+        return self.session.scalar(select(User).where(User.learner_id == learner_id))
+
+    def delete(self, user: User) -> None:
+        self.session.delete(user)
+
+
+class SessionRepository(SqlAlchemyRepository[AuthSession]):
+    model = AuthSession
+
+    def get_active(self, token_hash: str, now: datetime) -> AuthSession | None:
+        stmt = (
+            select(AuthSession)
+            .where(AuthSession.token_hash == token_hash, AuthSession.expires_at > now)
+            .options(selectinload(AuthSession.user))
+        )
+        return self.session.scalar(stmt)
+
+    def delete_by_hash(self, token_hash: str) -> None:
+        self.session.execute(delete(AuthSession).where(AuthSession.token_hash == token_hash))
+
+    def delete_expired(self, now: datetime) -> None:
+        self.session.execute(delete(AuthSession).where(AuthSession.expires_at <= now))

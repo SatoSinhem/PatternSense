@@ -68,6 +68,15 @@ class Settings(metaclass=SingletonMeta):
             if origin.strip()
         ]
 
+        # Accounts. PBKDF2 iterations follow OWASP; tests may lower them.
+        self.password_iterations: int = int(os.getenv("PATTERNSENSE_PASSWORD_ITERATIONS", "210000"))
+        self.session_cookie: str = "ps_session"
+        self.session_ttl_hours: int = int(os.getenv("PATTERNSENSE_SESSION_TTL_HOURS", "168"))
+        # Set to "1" behind HTTPS so the browser never sends the cookie over HTTP.
+        self.cookie_secure: bool = os.getenv("PATTERNSENSE_COOKIE_SECURE", "0") == "1"
+        self.login_max_attempts: int = 5
+        self.login_window_seconds: int = 300
+
         if not 0 < self.pass_threshold <= 1:
             raise ValueError("PATTERNSENSE_PASS_THRESHOLD must be in (0, 1]")
 

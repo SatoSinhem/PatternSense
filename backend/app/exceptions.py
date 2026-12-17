@@ -15,3 +15,19 @@ class NotFoundError(AppError):
 
 class BadRequestError(AppError):
     status_code = 400
+
+
+class UnauthorizedError(AppError):
+    status_code = 401
+
+
+class ConflictError(AppError):
+    status_code = 409
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
