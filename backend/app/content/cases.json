@@ -213,8 +213,8 @@
           "methods": [
             "+ get_active()"
           ],
-          "col": 3,
-          "row": 0
+          "col": 2,
+          "row": 1
         },
         {
           "id": "throttle",
@@ -251,8 +251,8 @@
             "+ hash()",
             "+ verify()"
           ],
-          "col": 2,
-          "row": 1
+          "col": 1,
+          "row": 2
         },
         {
           "id": "hashlib",
@@ -263,8 +263,8 @@
             "pbkdf2_hmac(...)",
             "hmac.compare_digest"
           ],
-          "col": 3,
-          "row": 1
+          "col": 2,
+          "row": 2
         }
       ],
       "relations": [
