@@ -8,7 +8,17 @@ import { errorBlock, escapeHtml, highlightPython, loadingBlock } from "../utils.
 const root = () => document.getElementById("architectureRoot");
 
 let entries = null;
+let principles = [];
+let decisions = [];
 let selected = "singleton";
+let selectedPrinciple = "srp";
+
+const CATEGORY_LABELS = {
+    creational: "GoF · CREATIONAL",
+    structural: "GoF · STRUCTURAL",
+    behavioral: "GoF · BEHAVIORAL",
+    architectural: "PoEAA · ARCHITECTURAL"
+};
 
 // Each node of the diagram lists the patterns it takes part in.
 const DIAGRAM = `
@@ -18,17 +28,18 @@ const DIAGRAM = `
                 <div class="node-title">BROWSER // FRONTEND</div>
                 <div class="node-body">HTML · CSS · ES-модули · hash-роутер</div>
             </div>
-            <div class="arch-link"><span>fetch /api/* · X-Client-Id</span></div>
+            <div class="arch-link"><span>fetch /api/* · HttpOnly-cookie сессии или X-Client-Id гостя</span></div>
 
             <div class="arch-node">
                 <div class="node-title">ROUTERS // FastAPI</div>
-                <div class="node-body">patterns · quiz · progress · architecture<br>Pydantic-валидация, Swagger</div>
+                <div class="node-body">auth · patterns · quiz · progress · learn · architecture<br>Pydantic-валидация, Swagger</div>
             </div>
             <div class="arch-link"><span>Depends()</span></div>
 
-            <div class="arch-node" data-patterns="strategy observer">
+            <div class="arch-node" data-patterns="strategy observer facade">
                 <div class="node-title">SERVICES</div>
                 <div class="node-body">
+                    AccountFacade <button type="button" class="tag" data-select="facade">Facade</button><br>
                     PatternService <button type="button" class="tag" data-select="strategy">Strategy</button><br>
                     QuizService · ProgressService <button type="button" class="tag" data-select="observer">publish → Observer</button><br>
                     DashboardService
@@ -39,7 +50,8 @@ const DIAGRAM = `
             <div class="arch-node" data-patterns="repository">
                 <div class="node-title">REPOSITORIES</div>
                 <div class="node-body">
-                    PatternRepository · ProgressRepository · QuizResultRepository…
+                    PatternRepository · ProgressRepository · UserRepository · SessionRepository…<br>
+                    ContentRepository (JSON-материалы)
                     <button type="button" class="tag" data-select="repository">Repository</button>
                 </div>
             </div>
@@ -60,6 +72,14 @@ const DIAGRAM = `
                 <div class="node-body">
                     Один объект конфигурации на всё приложение
                     <button type="button" class="tag" data-select="singleton">Singleton</button>
+                </div>
+            </div>
+            <div class="arch-node arch-node--side" data-patterns="adapter">
+                <div class="node-title">SECURITY</div>
+                <div class="node-body">
+                    PasswordHasher ← Pbkdf2PasswordHasher (hashlib)
+                    <button type="button" class="tag" data-select="adapter">Adapter</button><br>
+                    LoginThrottle · токены сессий (SHA-256)
                 </div>
             </div>
             <div class="arch-node arch-node--side" data-patterns="observer">
@@ -84,7 +104,7 @@ function renderTabs() {
     return `
         <div class="arch-tabs" role="tablist" aria-label="Паттерны в архитектуре">
             ${entries.map(entry => `
-                <button type="button" role="tab" class="arch-tab ${entry.key === selected ? "active" : ""}"
+                <button type="button" role="tab" class="arch-tab arch-tab--${escapeHtml(entry.category)} ${entry.key === selected ? "active" : ""}"
                     aria-selected="${entry.key === selected}" data-select="${escapeHtml(entry.key)}">
                     ${escapeHtml(entry.pattern)}
                 </button>
@@ -93,8 +113,8 @@ function renderTabs() {
     `;
 }
 
-function renderDetail(entry) {
-    const snippets = entry.snippets.map(snippet => `
+function renderSnippets(list) {
+    return list.map(snippet => `
         <figure class="snippet">
             <figcaption>
                 <span>${escapeHtml(snippet.title)}</span>
@@ -103,10 +123,15 @@ function renderDetail(entry) {
             <pre><code>${highlightPython(snippet.code)}</code></pre>
         </figure>
     `).join("");
+}
 
+function renderDetail(entry) {
+    const snippets = renderSnippets(entry.snippets);
     return `
         <article class="panel arch-detail" role="tabpanel">
-            <div class="panel-label">// ${escapeHtml(entry.layer)}</div>
+            <div class="panel-label">// ${escapeHtml(entry.layer)}
+                <span class="category-badge category-badge--${escapeHtml(entry.category)}">${CATEGORY_LABELS[entry.category] || ""}</span>
+            </div>
             <h3>${escapeHtml(entry.pattern)}</h3>
             <div class="psb-grid">
                 <div><h4>ПРОБЛЕМА</h4><p>${escapeHtml(entry.problem)}</p></div>
@@ -117,6 +142,49 @@ function renderDetail(entry) {
             ${snippets}
         </article>
     `;
+}
+
+function renderPrinciple(principle) {
+    return `
+        <article class="panel arch-detail principle-detail">
+            <div class="panel-label">// ${escapeHtml(principle.group)}</div>
+            <h3>${escapeHtml(principle.name)}</h3>
+            <p class="principle-summary">${escapeHtml(principle.summary)}</p>
+            <p>${escapeHtml(principle.in_project)}</p>
+            <h4 class="snippets-title">// ГДЕ ЭТО В КОДЕ</h4>
+            ${renderSnippets(principle.snippets)}
+        </article>`;
+}
+
+function renderPrinciples() {
+    if (!principles.length) return "";
+    const current = principles.find(p => p.key === selectedPrinciple) ?? principles[0];
+    return `
+        <h3 class="arch-section-title">// OOP И SOLID В КОДЕ ПРОЕКТА</h3>
+        <div class="arch-tabs principle-tabs" role="tablist" aria-label="Принципы проектирования">
+            ${principles.map(p => `
+                <button type="button" role="tab" class="arch-tab ${p.key === current.key ? "active" : ""}"
+                    aria-selected="${p.key === current.key}" data-principle="${escapeHtml(p.key)}">
+                    <small>${escapeHtml(p.group)}</small> ${escapeHtml(p.name.split(" — ")[0])}
+                </button>`).join("")}
+        </div>
+        <div id="principleDetail">${renderPrinciple(current)}</div>`;
+}
+
+function renderDecisions() {
+    if (!decisions.length) return "";
+    return `
+        <h3 class="arch-section-title">// АРХИТЕКТУРНЫЕ РЕШЕНИЯ</h3>
+        <div class="decision-grid">
+            ${decisions.map((d, i) => `
+                <article class="decision">
+                    <div class="decision-num">ADR-${String(i + 1).padStart(2, "0")}</div>
+                    <h4>${escapeHtml(d.title)}</h4>
+                    <p><strong>Решение.</strong> ${escapeHtml(d.decision)}</p>
+                    <p><strong>Альтернативы.</strong> ${escapeHtml(d.alternatives)}</p>
+                    <p><strong>Почему.</strong> ${escapeHtml(d.reason)}</p>
+                </article>`).join("")}
+        </div>`;
 }
 
 function render() {
@@ -131,6 +199,8 @@ function render() {
         ${DIAGRAM}
         ${renderTabs()}
         <div id="archDetail">${renderDetail(entry)}</div>
+        ${renderPrinciples()}
+        ${renderDecisions()}
     `;
     highlightNodes();
 }
@@ -155,11 +225,24 @@ function select(key, scroll) {
     if (scroll) root().querySelector(".arch-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function selectPrinciple(key) {
+    selectedPrinciple = key;
+    root().querySelectorAll("[data-principle]").forEach(tab => {
+        const active = tab.dataset.principle === key;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", String(active));
+    });
+    root().querySelector("#principleDetail").innerHTML =
+        renderPrinciple(principles.find(p => p.key === key));
+}
+
 export async function initArchitecture() {
     if (!entries) {
         root().innerHTML = loadingBlock("ЗАГРУЗКА СХЕМЫ");
         try {
-            entries = await api.architecture();
+            [entries, principles, decisions] = await Promise.all([
+                api.architecture(), api.architecturePrinciples(), api.architectureDecisions()
+            ]);
         } catch (error) {
             root().innerHTML = errorBlock(error);
             root().querySelector('[data-action="retry"]').addEventListener("click", initArchitecture);
@@ -168,6 +251,8 @@ export async function initArchitecture() {
         root().addEventListener("click", event => {
             const button = event.target.closest("[data-select]");
             if (button) select(button.dataset.select, button.classList.contains("tag"));
+            const principle = event.target.closest("[data-principle]");
+            if (principle) selectPrinciple(principle.dataset.principle);
         });
     }
     render();

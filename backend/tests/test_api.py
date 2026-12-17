@@ -235,10 +235,35 @@ def test_empty_dashboard(client, headers):
 
 def test_architecture_returns_real_source(client):
     entries = {e["key"]: e for e in client.get("/api/architecture").json()}
-    assert set(entries) == {"singleton", "factory", "strategy", "repository", "observer"}
+    assert set(entries) == {
+        "singleton", "factory", "strategy", "repository", "observer", "facade", "adapter"
+    }
+    categories = {e["category"] for e in entries.values()}
+    assert {"creational", "structural", "behavioral"} <= categories
     singleton = entries["singleton"]["snippets"][0]
     assert singleton["file"] == "backend/app/config.py"
     assert "class SingletonMeta" in singleton["code"]
+
+
+def test_structural_patterns_point_to_real_code(client):
+    entries = {e["key"]: e for e in client.get("/api/architecture").json()}
+    adapter = entries["adapter"]["snippets"][1]
+    assert adapter["file"] == "backend/app/security.py"
+    assert "class Pbkdf2PasswordHasher(PasswordHasher)" in adapter["code"]
+    assert "def login" in entries["facade"]["snippets"][0]["code"]
+
+
+def test_architecture_principles_cover_oop_and_solid(client):
+    principles = client.get("/api/architecture/principles").json()
+    keys = {p["key"] for p in principles}
+    assert {"srp", "ocp", "lsp", "isp", "dip", "encapsulation", "inheritance", "abstraction"} <= keys
+    assert all(snippet["code"] for p in principles for snippet in p["snippets"])
+
+
+def test_architecture_decisions(client):
+    decisions = client.get("/api/architecture/decisions").json()
+    assert len(decisions) >= 5
+    assert all(d["alternatives"] and d["reason"] for d in decisions)
 
 
 def test_pattern_detail_includes_analysis(client):

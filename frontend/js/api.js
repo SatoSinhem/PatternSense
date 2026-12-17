@@ -117,6 +117,8 @@ export const api = {
 
     dashboard: () => request("/dashboard"),
     architecture: () => request("/architecture"),
+    architecturePrinciples: () => request("/architecture/principles"),
+    architectureDecisions: () => request("/architecture/decisions"),
 
     comparisons: () => request("/learn/comparisons"),
     refactorings: () => request("/learn/refactorings"),

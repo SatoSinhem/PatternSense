@@ -3876,3 +3876,100 @@ svg.uml {
         scroll-snap-align: start;
     }
 }
+
+/* --- architecture: categories, principles, decisions --- */
+
+.category-badge {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 8px;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    border: 1px solid currentColor;
+    vertical-align: middle;
+}
+
+.category-badge--creational { color: var(--cyan); }
+.category-badge--structural { color: var(--pink); }
+.category-badge--behavioral { color: var(--purple); }
+.category-badge--architectural { color: var(--yellow); }
+
+.arch-tab--creational { border-left: 3px solid var(--cyan); }
+.arch-tab--structural { border-left: 3px solid var(--pink); }
+.arch-tab--behavioral { border-left: 3px solid var(--purple); }
+.arch-tab--architectural { border-left: 3px solid var(--yellow); }
+
+.arch-section-title {
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    margin: 46px 0 16px;
+}
+
+.principle-tabs small {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-right: 4px;
+}
+
+.principle-tabs .arch-tab.active small {
+    color: inherit;
+}
+
+.principle-summary {
+    color: var(--yellow) !important;
+    margin-bottom: 8px;
+}
+
+.principle-detail p + p {
+    margin-bottom: 18px;
+}
+
+.decision-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.decision {
+    padding: 18px;
+    background: #111126d9;
+    border: 1px solid var(--panel-border, #05d9e833);
+    border-top: 2px solid var(--purple);
+}
+
+.decision-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--purple);
+    margin-bottom: 6px;
+}
+
+.decision h4 {
+    font-family: var(--heading);
+    font-size: 15px;
+    color: white;
+    margin-bottom: 10px;
+    line-height: 1.35;
+}
+
+.decision p {
+    color: #c1c1d8;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 6px;
+}
+
+.decision strong {
+    color: var(--cyan);
+    font-weight: 600;
+}
+
+@media (max-width: 950px) {
+    .decision-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

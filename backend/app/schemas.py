@@ -217,11 +217,28 @@ class CodeSnippet(BaseModel):
 class ArchitectureEntry(BaseModel):
     key: str
     pattern: str
+    category: Literal["creational", "structural", "behavioral", "architectural"]
     layer: str
     problem: str
     solution: str
     benefit: str
     snippets: list[CodeSnippet]
+
+
+class DesignPrinciple(BaseModel):
+    key: str
+    name: str
+    group: Literal["OOP", "SOLID"]
+    summary: str
+    in_project: str
+    snippets: list[CodeSnippet]
+
+
+class ArchitectureDecision(BaseModel):
+    title: str
+    decision: str
+    alternatives: str
+    reason: str
 
 
 class ErrorOut(BaseModel):
