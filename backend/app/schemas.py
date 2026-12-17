@@ -45,13 +45,26 @@ class PatternSummary(ORMModel):
     position: int
 
 
+class PatternAnalysis(BaseModel):
+    pros: list[str] = []
+    cons: list[str] = []
+    alternatives: str = ""
+    related: list[str] = []
+
+
 class PatternDetail(PatternSummary):
     description: str
     uses: list[str]
     code: str
     life: str
     category_purpose: str
+    analysis: PatternAnalysis = PatternAnalysis()
     question_count: int = 0
+
+    @field_validator("analysis", mode="before")
+    @classmethod
+    def empty_analysis(cls, value):
+        return value or {}
 
 
 class CategoryInfo(BaseModel):

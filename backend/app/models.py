@@ -36,6 +36,8 @@ class Pattern(Base):
     code: Mapped[str] = mapped_column(Text)
     life: Mapped[str] = mapped_column(Text)
     position: Mapped[int] = mapped_column(Integer, default=0)
+    # Advantages, limitations, alternatives and related patterns (slugs).
+    analysis: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     questions: Mapped[list[Question]] = relationship(
         back_populates="pattern", cascade="all, delete-orphan", order_by="Question.id"

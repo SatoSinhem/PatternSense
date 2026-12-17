@@ -51,9 +51,20 @@ class PatternCreator(ABC):
             code=data["code"].strip("\n"),
             life=data["life"].strip(),
             position=position,
+            analysis=self._make_analysis(data.get("analysis")),
         )
         pattern.questions = [self._make_question(q) for q in data.get("questions", [])]
         return pattern
+
+    @staticmethod
+    def _make_analysis(raw: dict[str, Any] | None) -> dict[str, Any]:
+        raw = raw or {}
+        return {
+            "pros": list(raw.get("pros", [])),
+            "cons": list(raw.get("cons", [])),
+            "alternatives": raw.get("alternatives", ""),
+            "related": list(raw.get("related", [])),
+        }
 
     @staticmethod
     def _make_question(raw: dict[str, Any]) -> Question:
