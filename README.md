@@ -41,9 +41,9 @@ python -m venv env
 source .venv/bin/activate
 ```
 
-Windows (PowerShell):
+Windows (cmd):
 
-```cmd
+```bash
 call env/Scripts/activate.bat
 ```
 
