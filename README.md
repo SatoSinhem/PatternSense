@@ -32,7 +32,7 @@ dashboard с прогрессом обучения и страница **Archite
 
 ```bash
 cd backend
-python -m venv .venv
+python -m venv env
 ```
 
 Активировать окружение — Linux / macOS:
@@ -43,8 +43,8 @@ source .venv/bin/activate
 
 Windows (PowerShell):
 
-```powershell
-.venv\Scripts\Activate.ps1
+```cmd
+call env/Scripts/activate.bat
 ```
 
 Установить зависимости и запустить сервер:
